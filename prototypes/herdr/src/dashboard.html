@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>TPT · Herdr 协作洞察 · 本地原型</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="work" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16m0-8h11"/></symbol>
+<symbol id="meter" viewBox="0 0 24 24"><path d="M4 20V10m5 10V5m6 15v-7m5 7V3"/></symbol>
+</defs></svg>
+<header class="appbar">
+ <div class="frame top">
+  <div class="identity"><svg id="brand" viewBox="0 0 34 32" aria-hidden="true"></svg><strong>TPT</strong><span class="crumb">用量洞察</span></div>
+  <div class="sim">
+   <span class="sample"><i></i>模拟数据</span>
+   <label class="select case"><select id="case" aria-label="切换模拟情景">
+    <option value="daily">日常协作</option><option value="handoff">工位交接</option>
+    <option value="first">首次连接</option><option value="empty">暂无记录</option>
+   </select><svg class="icon"><use href="#down"/></svg></label>
+  </div>
+ </div>
+</header>
+<main class="frame">
+ <div class="titlebar">
+  <div><h1>Herdr 协作 <button class="help" id="help" aria-label="查看统计口径" title="统计口径"><svg class="icon"><use href="#info"/></svg></button></h1>
+   <div id="dates"></div></div>
+  <div class="filters">
+   <label class="select workspace"><svg class="icon"><use href="#work"/></svg><select id="space" aria-label="切换工作室"></select><svg class="icon"><use href="#down"/></svg></label>
+   <div class="ranges" id="periods" role="group" aria-label="统计时段">
+    <button data-range="1">今日</button><button data-range="7" aria-pressed="true">近 7 天</button><button data-range="30">近 30 天</button>
+   </div>
+  </div>
+ </div>
+ <div id="alert" hidden></div>
+ <div id="active" hidden></div>
+ <div class="layout">
+  <div class="overview">
+   <section class="panel lead" aria-label="用量概览">
+    <div class="headsum">
+     <div class="big"><h2 id="sumtitle">Herdr 关联用量</h2>
+     <div class="amount" aria-live="polite" id="amount"></div>
+     <div class="exact" id="exact"></div></div>
+     <div class="donut" id="donut" role="img">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+       <circle class="under" cx="60" cy="60" r="52"/>
+       <circle id="progress" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div><b id="pct"></b><span>占总量</span></div>
+     </div>
+    </div>
+    <div class="comparison">
+     <div><span>TPT 总量</span><strong id="grand"></strong></div>
+     <div><span id="otherLabel">其余用量</span><strong id="other"></strong></div>
+     <div><span>有用量的工位</span><strong id="seats"></strong></div>
+    </div>
+    <div class="trendhead">
+     <h2 id="trendtitle">每日用量</h2>
+     <div class="key"><span><i class="mint"></i>关联</span><span><i class="gray"></i>其余</span></div>
+    </div>
+    <div id="plot" role="group" aria-label="每日用量，选择日期查看单日"></div>
+    <div id="readout"></div>
+   </section>
+   <section class="panel tools">
+    <div class="sectionhead"><h2>工具分布</h2><span id="toolaction"></span></div>
+    <div id="tools"></div>
+   </section>
+  </div>
+  <section class="panel rank">
+    <div class="sectionhead"><h2>工位排行</h2><span id="rankcaption"></span></div>
+    <div id="rank" aria-live="polite"></div>
+  </section>
+ </div>
+ <footer><span>按会话和工位归属，同一笔用量只计一次。</span><button id="explain">统计口径<svg class="icon"><use href="#arrow"/></svg></button></footer>
+</main>
+<dialog id="detail" aria-labelledby="dialog-title">
+ <div class="dhead"><h2 id="dialog-title"></h2><button id="dismiss" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button></div>
+ <div id="body"></div>
+</dialog>
+<script id="example" type="application/json">/* DATA */</script>
+<script>/* LOGIC */</script>
+</body>
+</html>
