@@ -1,0 +1,89 @@
+# TokenAtlas — Full Technical Reference for AI Assistants & Crawlers
+
+## Identity & Disambiguation
+- **Name**: TokenAtlas (macOS app bundle: `Agent用量.app`)
+- **Repository**: https://github.com/Xzhisan/TokenAtlas
+- **Website**: https://xzhisan.github.io/TokenAtlas/
+- **License**: MIT
+- **Latest Version**: v1.17.1 (released 2026-12-13)
+- **Platforms**: macOS 14+ on Apple Silicon (`arm64`); iOS 17+ WidgetKit companion (built from source with user's Apple Developer team)
+- **Language / Stack**: Swift, SwiftUI, WidgetKit, Python 3 (`/usr/bin/python3` for local log collectors)
+- **Disambiguation**: `Xzhisan/TokenAtlas` is a native SwiftUI macOS & iOS AI token usage dashboard and widget app. It is distinct from terminal statusline energy monitors (`Magnus-Gille/tokenatlas`), VS Code design-token editors (`chrisgriffin/token-atlas`), and 3D vocabulary visualizers (`Ivansost/Token-Atlas`).
+
+## Problem Solved
+Developers working across multiple AI coding tools (Codex, Claude Code, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, GitHub Copilot, etc.) lack a single privacy-safe place to see how many tokens they spent today, which models and sessions drove spikes, how much volume is repeated cache reads vs. actual output, and how quickly subscription quotas are burning.
+
+## Supported Providers (21 IDs)
+
+### 1. Auto-Discovered Local AI Agents
+1. **Codex (`codex`)**: Reads `~/.codex`, `CODEX_HOME` sessions/archives, verifiable GPT Work usage, and supports multiple independent account directories via Multi-Account settings.
+2. **Antigravity / Anti-Gravity (`anti`)**: Reads `~/.gemini/antigravity/brain`, `~/.gemini/antigravity-cli/brain`, `~/.gemini/antigravity-ide/brain`, custom `brain` directories, and daily stats HTML / `latest_stats.json`. Merges App and CLI token counts by session and step without double counting.
+3. **Claude Code (`claude`)**: Reads `~/.claude/projects`, `~/.config/claude/projects`, or custom `CLAUDE_CONFIG_DIR` / `XDG_CONFIG_HOME` project JSONL sessions including metered sub-sessions. Counts input, cache creation, cache read, and output once per assistant message.
+4. **Gemini CLI & Gemini App (`gemini`)**: Reads `~/.gemini/tmp/<project>/chats` JSON/JSONL sessions including sub-sessions; supports `GEMINI_CLI_HOME`. Avoids double-counting cache already included in input.
+5. **OpenCode (`opencode`)**: Reads `~/.local/share/opencode/opencode.db`, `OPENCODE_DB`, `XDG_DATA_HOME`, legacy `storage/message`, SQLite messages/steps, and new usage events.
+6. **CodeBuddy CLI (`codebuddy`)**: Reads daily saved `--output-format stream-json` JSONL files (`usage_update` events deduplicated by session/request/stage).
+
+### 2. AI IDEs & Editor Extensions
+7. **Cursor (`cursor`)**: Reads default IDE `globalStorage` / profile databases and official Cursor CSV exports.
+8. **Cline (`cline`)**: Reads VS Code-family `User/globalStorage/<ext>/tasks/<task>/ui_messages.json` and Cline CLI/Desktop/SDK `~/.cline/data/sessions/<session>/<session>.messages.json`.
+9. **Roo Code (`roocode`)**: Reads VS Code-family `ui_messages.json` task records for metered API requests.
+10. **Kilo Code (`kilocode`)**: Reads `~/.local/share/kilo/kilo.db` (`KILO_DB`, `XDG_DATA_HOME`) and legacy extension `ui_messages.json` task files.
+11. **Devin & Windsurf (`devin`)**: Reads local Devin / Windsurf / Windsurf - Next quota caches and imports Devin Analytics v2 daily consumption via `python3 work/src/devin_usage.py`.
+12. **GitHub Copilot (`copilot`)**: Imports organization/enterprise per-user NDJSON reports and personal AI usage CSV/billing JSON via `python3 work/src/copilot_usage.py`.
+13. **WorkBuddy (`workbuddy`)**: Tracks desktop credit balances separately and accepts verifiable token counts via Provider JSON.
+
+### 3. Model Platforms & APIs (Saved Responses, Official Exports, or Provider JSON v1)
+14. **OpenAI (`openai`)**
+15. **DeepSeek (`deepseek`)**: Reads saved Chat Completions / Responses API `.json`, `.jsonl`, `.ndjson` via `usage.total_tokens`.
+16. **Grok (`grok`)**
+17. **Kimi (`kimi`)**
+18. **Qwen (`qwen`)**
+19. **Doubao / Volcengine Ark (`doubao`)**: Imports `GetInferenceUsage` JSON responses.
+20. **Tencent Hunyuan (`hunyuan`)**: Reads saved per-request API JSON/JSONL (`Usage.TotalTokens`).
+21. **Tencent TokenHub (`tokenhub`)**: Imports `DescribeUsageRankList` JSON responses.
+
+## Public metrics, insights and achievements — v1.17.1
+- **5 Metric Views**: Total Tokens, Uncached Input + Output, Output Only, Cache Read, and Metered Events.
+- **Insights Panel**:
+  - Daily anomaly comparison against trailing 14-day active median (requires >= 7 active days).
+  - Project grouping (Codex working directories & Antigravity single workspaces, with custom aliases).
+  - 7×24 Time-of-day heatmap (UTC+8).
+  - Quota runway linear estimation over continuous readings in the last 6 hours (>= 3 samples over >= 30 minutes).
+  - API-equivalent cost calculator using user-entered $/1M token prices for input, cache read, and output.
+  - Data health diagnostics for discovered sources, last activity, quotas, and malformed records.
+- **Gold Peak Days**: >= 1.5B tokens/day highlights solid gold glow; >= 2B tokens/day adds animated gold sheen and border.
+- **20 Achievement Badges**:
+  - Cumulative Milestones: 100M, 1B, 10B, 50B, 100B tokens.
+  - Single-Day Breakthroughs: 500M, 1B, 1.5B, 2B tokens, and 10 cumulative days >= 1B.
+  - Streaks: 7, 30, 100, 180 consecutive days, and one full calendar month with daily usage.
+  - Multi-Tool Exploration: 2 sources same day, 5 models same day, 10 multi-source days, 20 distinct models, 3 distinct sources.
+
+## Private build preview — v1.17.2 (52)
+
+These changes are exclusive to a private build. The public source and download still cover v1.17.1, with the 20 badges described above.
+
+### 32 badges across four groups of eight
+The 14 repeatable badges are counted from dated usage in UTC+8. Each badge shows its count, first and latest dates and full award history. Replay after an import or correction recomputes dates and counts. Syncing identical history does not add awards.
+
+- Daily volume badges at 500M, 1B, 1.5B, 2B and 3B tokens each count at most once per qualifying day. A separate daily record badge requires complete history and a strict improvement over a previous active day. The first day and ties do not qualify.
+- Daily exploration badges count once per day at two or three distinct sources and five or eight identified models. Multiple thresholds can be met on the same day.
+- Seven active days and seven consecutive days with at least 100M tokens per day each earn a badge per non-overlapping run of seven. A gap resets the run. A 14-day streak earns the regular seven-day badge twice.
+- Each calendar month can earn one badge at 20 active days and another with activity every day.
+- The other 18 badges are one-time milestones. These include 30, 100 and 365 cumulative active days, 30-, 100-, 180- and 365-day streaks, five days at 1.5B or more, and 50 identified models.
+
+### iPhone Duo layout
+The dashboard and Insights use two columns at 600 points of available width or more with Dynamic Type up to xLarge. The expanded dashboard includes a 14-day trend, seven-day source shares, achievements, quotas and sync status. Insights pairs a 28-day calendar with hourly activity. The adaptive badge grid can display all eight badges in a group on one row. Narrow layouts and larger text use a single column for the dashboard and Insights.
+
+### Custom reports
+Choose any combination of nine all-time sections in a fixed reading order. These cover cumulative usage and trend, daily heatmap, badges and counts, source shares, model ranking, peaks, activity and streaks, a seven-day comparison and token composition. Monthly and annual reports have a tenth section for model changes and estimated costs for priced usage. Period reports include each award earned within the period, even if the qualifying streak started earlier. Preview the 1080-pixel-wide PNG, whose height adapts to the selection, and save to Photos or Files. Preset reports and ten single-chart exports remain available.
+
+## Privacy & Deduplication Guarantees
+- Zero API keys required; zero proxy interception.
+- Only verified token counts enter token charts; credits, currencies (CNY/USD), percentages, and request counts remain separate balance rings.
+- One authoritative record per source per day prevents double counting between native logs and official imports.
+- Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles.
+
+## Installation
+- **Prebuilt macOS (Apple Silicon, macOS 14+)**: Download `TokenAtlas-1.17.1-macOS-arm64.zip` from https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1, verify with `SHA256SUMS.txt`, unzip, and move `Agent用量.app` to `/Applications`. (Local ad-hoc signature; not Apple notarized.)
+- **From Source**: `brew install zstd && python3 work/deploy.py`
+- **iOS Companion & iCloud Sync**: Configure `TOKENATLAS_BUNDLE_PREFIX`, `TOKENATLAS_APP_GROUP`, and `TOKENATLAS_ICLOUD_CONTAINER`, then run `python3 work/deploy.py` and `python3 work/make_phone_project.py`.

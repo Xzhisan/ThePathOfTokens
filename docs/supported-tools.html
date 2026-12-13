@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Supported AI Coding Tools &amp; Local Log Paths (21 Providers) — TokenAtlas</title>
+  <meta name="description" content="Complete guide to all 21 AI coding tools and model providers supported by TokenAtlas (Xzhisan/TokenAtlas): local log paths, environment variables, deduplication rules, and Provider JSON v1 schema for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, GitHub Copilot, and DeepSeek." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://xzhisan.github.io/TokenAtlas/supported-tools.html" />
+  <link rel="alternate" type="text/plain" title="LLMs Reference" href="https://xzhisan.github.io/TokenAtlas/llms.txt" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="TokenAtlas" />
+  <meta property="og:title" content="All 21 AI Coding Tools &amp; Local Paths Supported by TokenAtlas" />
+  <meta property="og:description" content="Zero-API-key local log paths, env vars, report converters, and Provider JSON v1 schema for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline, OpenCode, GitHub Copilot, and more." />
+  <meta property="og:url" content="https://xzhisan.github.io/TokenAtlas/supported-tools.html" />
+  <meta property="og:image" content="https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg" />
+
+  <link rel="stylesheet" href="./assets/site.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Supported AI Coding Tools, Local Log Paths & Provider JSON v1 in TokenAtlas",
+        "description": "Technical reference covering how TokenAtlas (Xzhisan/TokenAtlas) discovers local logs and imports usage reports across 21 AI coding tools and LLM providers on macOS without API keys.",
+        "author": {
+          "@type": "Person",
+          "name": "Xzhisan",
+          "url": "https://github.com/Xzhisan"
+        },
+        "dateModified": "2026-12-14",
+        "mainEntityOfPage": "https://xzhisan.github.io/TokenAtlas/supported-tools.html",
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "TokenAtlas",
+          "url": "https://xzhisan.github.io/TokenAtlas/"
+        }
+      },
+      {
+        "@type": "ItemList",
+        "name": "21 AI Tools & Providers Supported by TokenAtlas",
+        "numberOfItems": 21,
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "Codex (codex)"},
+          {"@type": "ListItem", "position": 2, "name": "Claude Code (claude)"},
+          {"@type": "ListItem", "position": 3, "name": "Antigravity / Anti-Gravity (anti)"},
+          {"@type": "ListItem", "position": 4, "name": "Gemini CLI & Gemini App (gemini)"},
+          {"@type": "ListItem", "position": 5, "name": "OpenCode (opencode)"},
+          {"@type": "ListItem", "position": 6, "name": "CodeBuddy CLI (codebuddy)"},
+          {"@type": "ListItem", "position": 7, "name": "Cursor (cursor)"},
+          {"@type": "ListItem", "position": 8, "name": "Cline (cline)"},
+          {"@type": "ListItem", "position": 9, "name": "Roo Code (roocode)"},
+          {"@type": "ListItem", "position": 10, "name": "Kilo Code (kilocode)"},
+          {"@type": "ListItem", "position": 11, "name": "Devin & Windsurf (devin)"},
+          {"@type": "ListItem", "position": 12, "name": "GitHub Copilot (copilot)"},
+          {"@type": "ListItem", "position": 13, "name": "WorkBuddy (workbuddy)"},
+          {"@type": "ListItem", "position": 14, "name": "OpenAI (openai)"},
+          {"@type": "ListItem", "position": 15, "name": "DeepSeek (deepseek)"},
+          {"@type": "ListItem", "position": 16, "name": "Grok (grok)"},
+          {"@type": "ListItem", "position": 17, "name": "Kimi (kimi)"},
+          {"@type": "ListItem", "position": 18, "name": "Qwen (qwen)"},
+          {"@type": "ListItem", "position": 19, "name": "Doubao / Volcengine Ark (doubao)"},
+          {"@type": "ListItem", "position": 20, "name": "Tencent Hunyuan (hunyuan)"},
+          {"@type": "ListItem", "position": 21, "name": "Tencent TokenHub (tokenhub)"}
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>TokenAtlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./">Overview</a>
+        <a href="#local-agents">Local Agents</a>
+        <a href="#ides">IDEs &amp; Extensions</a>
+        <a href="#apis">APIs &amp; Provider JSON</a>
+        <a href="https://github.com/Xzhisan/TokenAtlas/blob/main/work/src/Provider-API.md" rel="noopener">Full Spec</a>
+        <a class="lang-pill" href="./zh/" hreflang="zh-CN">简体中文</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" style="text-align: left; padding-bottom: 24px;">
+      <div class="container">
+        <div class="eyebrow">Provider API v1 · 100% Local Parsing · Zero API Keys</div>
+        <h1 style="margin-inline: 0;">All 21 AI Coding Tools &amp; Local Paths Supported by TokenAtlas</h1>
+        <p class="hero-lead" style="margin-inline: 0;">
+          TokenAtlas automatically inspects standard macOS log locations and supports custom directories, environment variables, and official report imports — keeping your prompts and API credentials strictly offline.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="local-agents" style="padding-top: 24px;">
+      <div class="container">
+        <div class="section-header">
+          <h2>1. Auto-Discovered Local AI Coding Agents</h2>
+          <p>Verified environment-variable directories are remembered locally so TokenAtlas continues collecting even when launched from Finder.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>ID</th>
+                <th>Default Paths &amp; Environment Variables</th>
+                <th>Counting &amp; Deduplication</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Codex</strong></td>
+                <td><code>codex</code></td>
+                <td><code>~/.codex</code>, <code>CODEX_HOME</code>, Multi-Account custom folders</td>
+                <td>Sessions, archives, and verifiable GPT Work desktop token logs</td>
+              </tr>
+              <tr>
+                <td><strong>Claude Code</strong></td>
+                <td><code>claude</code></td>
+                <td><code>~/.claude/projects</code>, <code>~/.config/claude/projects</code>, <code>CLAUDE_CONFIG_DIR</code>, <code>XDG_CONFIG_HOME</code></td>
+                <td>Project JSONL &amp; metered sub-sessions; input, cache write, cache read, and output counted once per assistant message</td>
+              </tr>
+              <tr>
+                <td><strong>Antigravity (Anti-Gravity)</strong></td>
+                <td><code>anti</code></td>
+                <td><code>~/.gemini/antigravity/brain</code>, <code>~/.gemini/antigravity-cli/brain</code>, <code>~/.gemini/antigravity-ide/brain</code>, daily stats HTML / <code>latest_stats.json</code></td>
+                <td>Merges App and CLI token counts by session and step without double counting</td>
+              </tr>
+              <tr>
+                <td><strong>Gemini CLI</strong></td>
+                <td><code>gemini</code></td>
+                <td><code>~/.gemini/tmp/&lt;project&gt;/chats</code>, <code>GEMINI_CLI_HOME</code></td>
+                <td>JSON/JSONL sessions incl. sub-sessions; avoids double-counting cache already included in input</td>
+              </tr>
+              <tr>
+                <td><strong>OpenCode</strong></td>
+                <td><code>opencode</code></td>
+                <td><code>~/.local/share/opencode/opencode.db</code>, <code>OPENCODE_DB</code>, <code>XDG_DATA_HOME</code></td>
+                <td>Supports legacy <code>storage/message</code>, SQLite messages/steps, and new usage events</td>
+              </tr>
+              <tr>
+                <td><strong>CodeBuddy CLI</strong></td>
+                <td><code>codebuddy</code></td>
+                <td>Daily saved <code>--output-format stream-json</code> JSONL files</td>
+                <td>Deduplicates <code>usage_update</code> by session, request, and stage</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ides">
+      <div class="container">
+        <div class="section-header">
+          <h2>2. AI IDEs &amp; Editor Extensions</h2>
+          <p>Supports VS Code-family editor storage, local quota caches, and official enterprise/personal exports.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>ID</th>
+                <th>Local Storage / Converter</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cursor</strong></td>
+                <td><code>cursor</code></td>
+                <td>Default config &amp; <code>User/profiles/*/globalStorage</code> + Official CSV import</td>
+                <td>Official CSV / imported usage takes priority on overlapping dates</td>
+              </tr>
+              <tr>
+                <td><strong>Cline</strong></td>
+                <td><code>cline</code></td>
+                <td><code>User/globalStorage/&lt;ext&gt;/tasks/*/ui_messages.json</code> &amp; <code>~/.cline/data/sessions</code></td>
+                <td>Covers VS Code extension, CLI, Desktop, and SDK sessions</td>
+              </tr>
+              <tr>
+                <td><strong>Roo Code</strong></td>
+                <td><code>roocode</code></td>
+                <td><code>User/globalStorage/&lt;ext&gt;/tasks/*/ui_messages.json</code></td>
+                <td>Aggregates metered API requests across default &amp; custom profiles</td>
+              </tr>
+              <tr>
+                <td><strong>Kilo Code</strong></td>
+                <td><code>kilocode</code></td>
+                <td><code>~/.local/share/kilo/kilo.db</code> (<code>KILO_DB</code>) + legacy extension task files</td>
+                <td>Combines legacy task records and modern SQLite database cleanly</td>
+              </tr>
+              <tr>
+                <td><strong>Devin &amp; Windsurf</strong></td>
+                <td><code>devin</code></td>
+                <td>Local Devin / Windsurf / Windsurf - Next quota cache + <code>work/src/devin_usage.py</code></td>
+                <td>Converts Devin Analytics v2 daily consumption (<code>product=agent</code>) to Provider JSON</td>
+              </tr>
+              <tr>
+                <td><strong>GitHub Copilot</strong></td>
+                <td><code>copilot</code></td>
+                <td><code>work/src/copilot_usage.py</code> (with <code>--billing</code> for personal CSV/JSON)</td>
+                <td>Supports org/enterprise 1d/28d NDJSON and personal AI usage reports</td>
+              </tr>
+              <tr>
+                <td><strong>WorkBuddy</strong></td>
+                <td><code>workbuddy</code></td>
+                <td>Provider JSON v1</td>
+                <td>Credits stay in credit rings; verified tokens enter token charts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="apis">
+      <div class="container">
+        <div class="section-header">
+          <h2>3. Model APIs &amp; Standard Provider JSON v1</h2>
+          <p>Import saved API responses or convert official usage exports for <strong>OpenAI</strong> (<code>openai</code>), <strong>DeepSeek</strong> (<code>deepseek</code>), <strong>Grok</strong> (<code>grok</code>), <strong>Kimi</strong> (<code>kimi</code>), <strong>Qwen</strong> (<code>qwen</code>), <strong>Doubao / Volcengine Ark</strong> (<code>doubao</code>), <strong>Tencent Hunyuan</strong> (<code>hunyuan</code>), and <strong>Tencent TokenHub</strong> (<code>tokenhub</code>).</p>
+        </div>
+
+        <article class="card">
+          <h3>Provider JSON v1 Example</h3>
+          <p>Drop atomic snapshots named <code>&lt;provider_id&gt;.json</code> into TokenAtlas's provider folder or import them via <em>Data Sources</em>. Only verified token counts belong in <code>days</code>; monetary balances, credits, percentages, and request quotas stay in <code>balances</code>.</p>
+          <pre><code>{
+  "version": 1,
+  "provider": "deepseek",
+  "balances": [
+    {
+      "id": "api-cny",
+      "title": "DeepSeek",
+      "remaining": 18.55,
+      "unit": "CNY",
+      "observedAt": "2026-12-03T22:00:00+08:00"
+    }
+  ],
+  "days": {
+    "2026-12-03": {
+      "deepseek-chat": 12345
+    }
+  }
+}</code></pre>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div><strong>TokenAtlas</strong> (<code>Xzhisan/TokenAtlas</code>) · MIT License</div>
+      <div class="footer-links">
+        <a href="./">Home</a>
+        <a href="./zh/" hreflang="zh-CN">简体中文</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

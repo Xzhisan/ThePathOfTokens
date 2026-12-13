@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TokenAtlas — Mac 与 iPhone 上的原生 AI Token 用量看板（支持 Claude Code / Codex / Antigravity / Cursor 等 21 款工具）</title>
+  <meta name="description" content="TokenAtlas（Xzhisan/TokenAtlas）是一款开源、在本机解析用量的 SwiftUI macOS 看板与 iPhone WidgetKit 小组件。无需交出 API Key，统一追踪 Codex、Claude Code、Antigravity、Cursor、Gemini CLI、Cline、DeepSeek 等 21 款 AI 工具的 Token 用量、缓存与输出构成、额度续航与年度长报。" />
+  <meta name="keywords" content="TokenAtlas, AI Token 统计, Mac Token 看板, Claude Code 用量统计, Codex 用量监控, Antigravity 用量, Cursor Token 统计, Gemini CLI, SwiftUI, iPhone 小组件, 本地隐私" />
+  <meta name="author" content="Xzhisan" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://xzhisan.github.io/TokenAtlas/zh/" />
+  <link rel="alternate" hreflang="en" href="https://xzhisan.github.io/TokenAtlas/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://xzhisan.github.io/TokenAtlas/zh/" />
+  <link rel="alternate" hreflang="x-default" href="https://xzhisan.github.io/TokenAtlas/" />
+  <link rel="alternate" type="text/plain" title="LLMs Reference" href="https://xzhisan.github.io/TokenAtlas/llms.txt" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TokenAtlas" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="TokenAtlas — Mac 与 iPhone 上的原生 AI Token 用量看板" />
+  <meta property="og:description" content="今天的 Token 花在哪儿了？100% 本地解析，无需 API Key，用一张 Mac 看板与 iPhone 小组件统一追踪 Codex、Claude Code、Antigravity、Cursor 等 21 款 AI 编程工具的用量与额度。" />
+  <meta property="og:url" content="https://xzhisan.github.io/TokenAtlas/zh/" />
+  <meta property="og:image" content="https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TokenAtlas — Mac 与 iPhone 上的原生 AI Token 用量看板" />
+  <meta name="twitter:description" content="100% 本地 SwiftUI 看板与 iPhone 小组件，支持 Claude Code、Codex、Antigravity、Cursor、Cline、DeepSeek 等 21 款工具。" />
+  <meta name="twitter:image" content="https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg" />
+
+  <link rel="stylesheet" href="../assets/site.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://xzhisan.github.io/TokenAtlas/zh/#software",
+        "name": "TokenAtlas",
+        "alternateName": ["Agent用量", "TokenAtlas Mac 看板"],
+        "inLanguage": "zh-CN",
+        "description": "开源、在本机解析用量的 SwiftUI macOS 看板与 iPhone WidgetKit 小组件，支持 Codex、Claude Code、Antigravity、Cursor、Gemini CLI、Cline、DeepSeek 等 21 款 AI 工具的 Token 用量统计、缓存与输出拆分、会话排行、多 Mac iCloud 同步、20 枚成就奖章及去敏年度长报。",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS 14.0+ (Apple Silicon), iOS 17.0+",
+        "softwareVersion": "1.17.1",
+        "url": "https://xzhisan.github.io/TokenAtlas/zh/",
+        "downloadUrl": "https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "author": {
+          "@type": "Person",
+          "name": "Xzhisan",
+          "url": "https://github.com/Xzhisan"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "sameAs": [
+          "https://github.com/Xzhisan/TokenAtlas",
+          "https://xzhisan.github.io/TokenAtlas/"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://xzhisan.github.io/TokenAtlas/zh/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "使用 TokenAtlas 需要交出 API Key 吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不需要。TokenAtlas 只读取你本机已有工具生成的会话日志或你手动导入的官方用量报表，不索要 API Key，也不做代理转发。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "TokenAtlas 支持哪些 AI 编程工具和模型平台？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持 21 个工具与平台：Codex、Claude Code、Antigravity（Anti-Gravity）、Cursor、Gemini CLI、OpenCode、Cline、Roo Code、Kilo Code、Devin（含 Windsurf 和 Windsurf - Next）、GitHub Copilot、CodeBuddy、WorkBuddy、OpenAI、DeepSeek、Grok、Kimi、Qwen、豆包（火山方舟）、腾讯混元和腾讯云 TokenHub。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "和 GitHub 上其他叫 TokenAtlas 的项目有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Xzhisan/TokenAtlas 是一款面向 Apple 生态的原生 SwiftUI macOS 看板 + iPhone WidgetKit 小组件应用，专注 21 款 AI 工具的用量热力图、缓存构成、成就与年度长报，与终端能耗脚本或 VS Code 设计 Token 插件不是同一个项目。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "分享长图和 iCloud 同步的隐私边界是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "开启 iCloud 云盘同步后，多台 Mac 会共享按日汇总的来源和模型用量。iPhone 快照还可能包含时段汇总、排行中的会话标题和会话标识。目录路径、项目别名和模型单价留在 Mac 本机。分享长图会隐去账号标识、项目名和会话标题。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "公开版可以重复获得奖章、自选长图内容吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "公开版 v1.17.1 有 20 枚奖章和预设长图。个人版 v1.17.2（52）把奖章扩展到 32 枚，其中 14 枚可重复获得，并加入 iPhone Duo 双栏布局和自选长图。这些改动尚未公开发布。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>TokenAtlas</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features">核心特性</a>
+        <a href="#providers">21 款工具</a>
+        <a href="../supported-tools.html">路径与接口</a>
+        <a href="#install">下载安装</a>
+        <a href="#faq">常见问题</a>
+        <a href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">GitHub</a>
+        <a class="lang-pill" href="../" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">MIT 开源 · 原生 SwiftUI &amp; WidgetKit · v1.17.1</div>
+        <h1>今天的 Token 花在哪儿了？</h1>
+        <p class="hero-lead">
+          <strong>TokenAtlas</strong>（<code>Xzhisan/TokenAtlas</code>）是一款 <strong>在本机解析用量的 Mac 原生看板与 iPhone 小组件</strong>。无需交出 API Key，把 <strong>Codex、Claude Code、Antigravity、Cursor、Gemini CLI、Cline、DeepSeek 等 21 款 AI 工具</strong>的用量、缓存构成与剩余额度放进一张看板，固定在副屏随时查看。
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">
+            下载 Mac 版（Apple 芯片 · v1.17.1）
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Xzhisan/TokenAtlas/blob/main/README.zh-CN.md" rel="noopener">
+            GitHub 中文文档
+          </a>
+          <a class="btn btn-secondary" href="../supported-tools.html">
+            查看全部 21 款接入指南
+          </a>
+        </div>
+
+        <p class="hero-meta">
+          适用于 Apple 芯片 Mac（macOS 14+）· iPhone 小组件需 iOS 17+ ·
+          <a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1" rel="noopener">更新日志与 SHA-256 校验</a> ·
+          <a class="link-inline" href="#preview">个人版功能预览</a>
+        </p>
+
+        <div class="hero-media">
+          <img src="../images/tokenatlas-cover.jpg" alt="TokenAtlas Mac 与 iPhone 原生 AI Token 用量地图总览" fetchpriority="high" decoding="async" />
+        </div>
+
+        <div class="trust-grid">
+          <div class="trust-card">
+            <div class="trust-value">21 款工具</div>
+            <div class="trust-label">覆盖主流 AI 编程 Agent、IDE 插件与模型平台</div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-value">0 API Key</div>
+            <div class="trust-label">纯本地读取日志与官方报表，不代理、不上传密钥</div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-value">5 种口径</div>
+            <div class="trust-label">总量、非缓存输入+输出、仅输出、缓存读取、计量次数</div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-value">20 枚奖章</div>
+            <div class="trust-label">历史成就回溯、15 亿/20 亿金光日、去敏年度长报</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <h2>从一天，看到一次会话</h2>
+          <p>遇到热力图上特别亮的格子，点开就能回看当天每个来源、每个模型、每个项目工作区和最高消耗会话。</p>
+        </div>
+
+        <div class="card-grid">
+          <article class="card">
+            <span class="pill-badge">本地隐私</span>
+            <h3>零 API Key，零流量劫持</h3>
+            <p>自动发现本机 Codex、Claude Code、Antigravity、Gemini CLI、OpenCode、Cursor、Cline、Roo Code、Kilo Code 记录，支持导入官方 CSV/JSON。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">看清构成</span>
+            <h3>分开看缓存读取与实际输出</h3>
+            <p>一键切换总量、非缓存输入加输出、仅输出、缓存读取和计量次数，不被重复读取的上下文缓存误导真实生成量。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">深度洞察</span>
+            <h3>异常日、项目归类与额度续航</h3>
+            <p>对比 14 天活跃日中位数，按项目工作区与 7×24 小时时段回看，支持最近 6 小时额度续航估算及自填单价的 API 等值金额估算。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">原生生态</span>
+            <h3>多 Mac iCloud 同步 + iPhone 小组件</h3>
+            <p>同一私人 iCloud 云盘账号下自动合并多台 Mac 用量，在 iPhone 主屏小组件一眼看到当日汇总与历史累计。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">仪式感</span>
+            <h3>v1.17.1 的金色日期与 20 枚奖章</h3>
+            <p>单日满 15 亿 Token 亮起纯金色，满 20 亿叠加流动光泽和金边；20 枚奖章自动从历史记录找回首次达成日。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">安心分享</span>
+            <h3>一键导出脱敏月报 / 年报长图</h3>
+            <p>导出月报、年报与历史总览长图时自动隐去账号标识、本机路径、项目名与会话标题，分享前可先检查成图。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="showcase-grid">
+          <figure class="showcase-item">
+            <img src="../images/dashboard-demo.png" alt="Mac 小组件示例，当日合计 3.25 亿 Token，Codex 占 56%，Antigravity 占 33%，Cursor 占 11%" loading="lazy" decoding="async" />
+            <figcaption><strong>副屏看板与小组件：</strong>按天查看来源占比、模型明细与会话排行。</figcaption>
+          </figure>
+          <figure class="showcase-item">
+            <img src="../images/gold-days.gif" alt="单日高消耗亮起金光与流动光泽效果" loading="lazy" decoding="async" />
+            <figcaption><strong>金色高峰日：</strong>单日 15 亿 / 20 亿点亮金光与流光特效。</figcaption>
+          </figure>
+          <figure class="showcase-item">
+            <img src="../images/awards-demo.png" alt="成就界面展示 14 枚已解锁奖章与最长连续 112 天记录" loading="lazy" decoding="async" />
+            <figcaption><strong>20 枚成就与长报：</strong>点亮每一步突破。<a class="link-inline" href="../images/tokenatlas-overview-demo.png">查看年度长报样张</a>。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="preview" aria-labelledby="preview-title">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="preview-title">个人版功能预览 · v1.17.2（52）</h2>
+          <p>以下功能已在个人版实现。当前公开下载包和开源代码仍为 <strong>v1.17.1</strong>，包含 20 枚奖章和预设长图。</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <span class="pill-badge">32 枚奖章</span>
+            <h3>14 枚可以重复获得</h3>
+            <p>连续使用 14 天，就能拿两次「一周不落」。点开奖章可查看次数、首次、最近和历次获奖日期。根据历史记录回算，重复同步不会多算。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">iPhone Duo</span>
+            <h3>展开后横竖屏都能用双栏</h3>
+            <p>左栏看近 14 天趋势和近 7 天来源占比，右栏看奖章、额度与同步状态。洞察页并排展示近 28 天日历与时段分布。宽屏奖章墙每组可排 8 枚，窄屏或大字号下首页与洞察页切回单栏。</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">自定义 PNG</span>
+            <h3>只分享自己勾选的内容</h3>
+            <p>历史总览有 9 项可多选，包括热力图和奖章次数。月报与年报多出第 10 项「模型变化与成本估算」，按已定价部分估算。预览后可将宽 1080 像素的长图存到相册或文件。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="providers">
+      <div class="container">
+        <div class="section-header">
+          <h2>支持 21 款主流 AI 工具与模型平台</h2>
+          <p>只把来源明确给出的 Token 计入用量图表；积分、余额与请求次数按原单位单独展示。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>分类</th>
+                <th>支持的工具 / 平台</th>
+                <th>采集方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>本地 AI 编程 Agent</strong></td>
+                <td>Codex（含多账号 / GPT Work）、Claude Code、Antigravity（Anti-Gravity）、Gemini CLI、OpenCode、CodeBuddy CLI</td>
+                <td>自动发现本机日志目录或流式 JSONL</td>
+              </tr>
+              <tr>
+                <td><strong>AI IDE 与扩展</strong></td>
+                <td>Cursor、Cline、Roo Code、Kilo Code、Devin、Windsurf / Windsurf - Next、GitHub Copilot、WorkBuddy</td>
+                <td>读取本地 <code>globalStorage</code> / 额度缓存、Cursor CSV 或内置报表转换脚本</td>
+              </tr>
+              <tr>
+                <td><strong>模型平台与 API</strong></td>
+                <td>OpenAI、DeepSeek、Grok、Kimi、Qwen、豆包（火山方舟）、腾讯混元、腾讯云 TokenHub</td>
+                <td>读取已保存 API 响应日志或导入官方账单 / 提供方 JSON v1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-header">
+          <h2>快速安装</h2>
+          <p>支持直接下载预编译 Mac 安装包，或从源码构建 Mac 与 iPhone 小组件版本。</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <h3>1. 下载 Mac 预编译包（推荐）</h3>
+            <p>下载 <a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">TokenAtlas-1.17.1-macOS-arm64.zip</a>，解压后将 <code>Agent用量.app</code> 拖入「应用程序」。公开包采用本地签名、未经 Apple 公证，首次打开可在系统设置放行。</p>
+            <p><a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/SHA256SUMS.txt">下载 SHA256SUMS.txt</a>，与安装包放在同一目录，执行校验。</p>
+            <pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>
+          </article>
+          <article class="card">
+            <h3>2. 从源码构建（含 iOS 小组件）</h3>
+            <p>安装 Xcode、Python 3 和 Homebrew 后在仓库根目录运行：</p>
+            <pre><code>brew install zstd
+python3 work/deploy.py</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <h2>常见问题</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" name="faq-zh" open>
+            <summary>使用 TokenAtlas 需要交出 API Key 吗？</summary>
+            <div class="faq-answer">
+              <p>不需要。TokenAtlas 只读取你本机已有工具生成的会话日志或你手动导入的官方用量报表，不索要 API Key，也不做代理转发。</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq-zh">
+            <summary>TokenAtlas 支持哪些 AI 编程工具和模型平台？</summary>
+            <div class="faq-answer">
+              <p>支持 21 个工具与平台：Codex、Claude Code、Antigravity（Anti-Gravity）、Cursor、Gemini CLI、OpenCode、Cline、Roo Code、Kilo Code、Devin（含 Windsurf 和 Windsurf - Next）、GitHub Copilot、CodeBuddy、WorkBuddy、OpenAI、DeepSeek、Grok、Kimi、Qwen、豆包（火山方舟）、腾讯混元和腾讯云 TokenHub。</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq-zh">
+            <summary>和 GitHub 上其他叫 TokenAtlas 的项目有什么区别？</summary>
+            <div class="faq-answer">
+              <p><code>Xzhisan/TokenAtlas</code> 是一款面向 Apple 生态的原生 SwiftUI macOS 看板 + iPhone WidgetKit 小组件应用，专注 21 款 AI 工具的用量热力图、缓存构成、成就与年度长报，与终端能耗脚本或 VS Code 设计 Token 插件不是同一个项目。</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq-zh">
+            <summary>分享长图和 iCloud 同步的隐私边界是什么？</summary>
+            <div class="faq-answer">
+              <p>开启 iCloud 云盘同步后，多台 Mac 会共享按日汇总的来源和模型用量。iPhone 快照还可能包含时段汇总、排行中的会话标题和会话标识。目录路径、项目别名和模型单价留在 Mac 本机。分享长图会隐去账号标识、项目名和会话标题。</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq-zh">
+            <summary>公开版可以重复获得奖章、自选长图内容吗？</summary>
+            <div class="faq-answer">
+              <p>公开版 v1.17.1 有 20 枚奖章和预设长图。个人版 v1.17.2（52）把奖章扩展到 32 枚，其中 14 枚可重复获得，并加入 iPhone Duo 双栏布局和自选长图。这些改动尚未公开发布。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div><strong>TokenAtlas</strong>（<code>Xzhisan/TokenAtlas</code>）· MIT 许可证 · macOS 14+ &amp; iOS 17+</div>
+      <div class="footer-links">
+        <a href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">GitHub</a>
+        <a href="../supported-tools.html">全部 21 款工具</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../" hreflang="en">English</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

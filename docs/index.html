@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TokenAtlas — Native macOS &amp; iOS AI Token Usage Dashboard for Claude Code, Codex, Antigravity &amp; Cursor</title>
+  <meta name="description" content="TokenAtlas (Xzhisan/TokenAtlas) is an open-source, 100% local SwiftUI macOS dashboard and iPhone WidgetKit app tracking AI coding token usage, cache vs. output breakdown, and quotas across 21 tools including Claude Code, Codex, Antigravity, Cursor, Gemini CLI, and Cline — with zero API keys." />
+  <meta name="keywords" content="TokenAtlas, AI token usage tracker, macOS AI dashboard, Claude Code token tracker, Codex usage monitor, Antigravity token stats, Cursor token usage, Gemini CLI usage, SwiftUI WidgetKit, local LLM usage tracker" />
+  <meta name="author" content="Xzhisan" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://xzhisan.github.io/TokenAtlas/" />
+  <link rel="alternate" hreflang="en" href="https://xzhisan.github.io/TokenAtlas/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://xzhisan.github.io/TokenAtlas/zh/" />
+  <link rel="alternate" hreflang="x-default" href="https://xzhisan.github.io/TokenAtlas/" />
+  <link rel="alternate" type="text/plain" title="LLMs Reference" href="https://xzhisan.github.io/TokenAtlas/llms.txt" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TokenAtlas" />
+  <meta property="og:title" content="TokenAtlas — Native macOS &amp; iOS AI Token Usage Dashboard" />
+  <meta property="og:description" content="Track AI coding token usage, cache reads vs. output, quotas, and achievements across 21 tools (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline &amp; more) locally on Mac and iPhone — no API keys required." />
+  <meta property="og:url" content="https://xzhisan.github.io/TokenAtlas/" />
+  <meta property="og:image" content="https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg" />
+  <meta property="og:image:alt" content="TokenAtlas macOS and iOS AI coding token usage dashboard" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TokenAtlas — Native macOS &amp; iOS AI Token Usage Dashboard" />
+  <meta name="twitter:description" content="100% local SwiftUI dashboard &amp; iPhone widget for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline &amp; 15+ more AI tools." />
+  <meta name="twitter:image" content="https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg" />
+
+  <link rel="stylesheet" href="./assets/site.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://xzhisan.github.io/TokenAtlas/#website",
+        "name": "TokenAtlas",
+        "url": "https://xzhisan.github.io/TokenAtlas/",
+        "inLanguage": "en",
+        "description": "Official site for TokenAtlas (Xzhisan/TokenAtlas), an open-source native macOS and iOS AI coding token usage dashboard."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://xzhisan.github.io/TokenAtlas/#software",
+        "name": "TokenAtlas",
+        "alternateName": ["TokenAtlas macOS", "Agent用量"],
+        "description": "Open-source native SwiftUI macOS dashboard and iPhone WidgetKit companion that tracks AI coding token usage, cache vs. output metrics, remaining quotas, session rankings, and retroactive achievements across 21 AI coding tools and model providers with 100% local log parsing and zero API keys.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS 14.0+ (Apple Silicon), iOS 17.0+",
+        "softwareVersion": "1.17.1",
+        "datePublished": "2026-12-04",
+        "dateModified": "2026-12-13",
+        "url": "https://xzhisan.github.io/TokenAtlas/",
+        "downloadUrl": "https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip",
+        "installUrl": "https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1",
+        "softwareHelp": "https://github.com/Xzhisan/TokenAtlas/blob/main/work/src/Provider-API.md",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "screenshot": [
+          "https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg",
+          "https://xzhisan.github.io/TokenAtlas/images/dashboard-demo.png",
+          "https://xzhisan.github.io/TokenAtlas/images/awards-demo.png"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "Xzhisan",
+          "url": "https://github.com/Xzhisan"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "sameAs": [
+          "https://github.com/Xzhisan/TokenAtlas"
+        ],
+        "featureList": [
+          "Unified tracking across 21 AI coding tools and model providers (Codex, Claude Code, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, Windsurf, GitHub Copilot, DeepSeek, and more)",
+          "100% local log discovery and report import with zero API keys or proxy interception",
+          "Switchable token metrics: Total, Uncached Input + Output, Output Only, Cache Read, and Metered Events",
+          "Daily anomaly detection, top session rankings, project grouping, 7x24 time-of-day heatmap, quota runway, and custom API-equivalent cost estimation",
+          "Gold peak days at 1.5B and 2B daily tokens plus 20 retroactive achievement badges",
+          "Private multi-Mac iCloud Drive sync, iPhone WidgetKit widgets, and privacy-redacted monthly/annual share posters"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://xzhisan.github.io/TokenAtlas/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does TokenAtlas require my OpenAI, Anthropic, or Gemini API keys?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. TokenAtlas discovers local session files already written on your Mac by Codex, Claude Code, Antigravity, Gemini CLI, Cursor, Cline, and OpenCode, or imports official usage reports. You never hand over API keys or route traffic through a proxy."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which AI coding tools and providers does TokenAtlas support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "TokenAtlas supports 21 providers: Codex (including multi-account and GPT Work), Claude Code, Antigravity (Anti-Gravity), Cursor, Gemini CLI, OpenCode, Cline, Roo Code, Kilo Code, Devin (including Windsurf and Windsurf - Next), GitHub Copilot, CodeBuddy, WorkBuddy, OpenAI, DeepSeek, Grok, Kimi, Qwen, Doubao (Volcengine Ark), Tencent Hunyuan, and Tencent TokenHub."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is Xzhisan/TokenAtlas different from other repos named TokenAtlas?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Xzhisan/TokenAtlas is specifically a native SwiftUI macOS dashboard and iPhone WidgetKit app for multi-tool AI coding token tracking across 21 providers. It is unrelated to terminal-only energy scripts or VS Code design-token plugins that share a similar name."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What data leaves my Mac if I turn on iCloud sync or export an annual poster?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does TokenAtlas avoid double-counting native logs and imported reports?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "TokenAtlas keeps one authoritative dataset per provider per day. Native local logs take precedence for Codex, Antigravity, Claude Code, and Gemini CLI (imports fill missing dates), while official CSV/imported reports take precedence for Cursor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I earn badges repeatedly and customize reports in the public release?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The public v1.17.1 release has 20 badges and preset reports. Private build v1.17.2 (52) has 32 badges, including 14 repeatable ones, two-column layouts on iPhone Duo and custom PNG reports. These changes are still in preview."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>TokenAtlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#providers">21 Tools</a>
+        <a href="./supported-tools.html">Paths &amp; API</a>
+        <a href="#compare">Compare</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">GitHub</a>
+        <a class="lang-pill" href="./zh/" hreflang="zh-CN">简体中文</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">Open-Source MIT · Native SwiftUI &amp; WidgetKit · v1.17.1</div>
+        <h1>Where Did Today’s AI Tokens Go?</h1>
+        <p class="hero-lead">
+          <strong>TokenAtlas</strong> (<code>Xzhisan/TokenAtlas</code>) is a <strong>100% local macOS dashboard and iPhone widget</strong> that unifies token usage, cache-vs-output breakdowns, remaining quotas, and session insights across <strong>Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline &amp; 15+ more AI tools</strong> — with zero API keys and zero proxy interception.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">
+            Download for Mac (Apple Silicon · v1.17.1)
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">
+            View on GitHub
+          </a>
+          <a class="btn btn-secondary" href="./supported-tools.html">
+            Explore All 21 Supported Tools
+          </a>
+        </div>
+
+        <p class="hero-meta">
+          Requires Apple Silicon Mac · macOS 14+ · iPhone WidgetKit companion requires iOS 17+ ·
+          <a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1" rel="noopener">Release notes &amp; SHA-256</a> ·
+          <a class="link-inline" href="#preview">Private build preview</a>
+        </p>
+
+        <div class="hero-media">
+          <img src="./images/tokenatlas-cover.jpg" alt="TokenAtlas native macOS and iOS AI token usage dashboard overview" fetchpriority="high" decoding="async" />
+        </div>
+
+        <div class="trust-grid" aria-label="Key product highlights">
+          <div class="trust-card">
+            <div class="trust-value">21 Tools</div>
+            <div class="trust-label">Coding agents, AI IDEs, VS Code extensions &amp; API platforms</div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-value">0 API Keys</div>
+            <div class="trust-label">Reads local logs &amp; official reports directly on your Mac</div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-value">5 Metrics</div>
+            <div class="trust-label">Total, uncached input+output, output only, cache read &amp; events</div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-value">20 Badges</div>
+            <div class="trust-label">v1.17.1 · Retroactive milestones, gold peak days &amp; redacted posters</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <h2>Built for Developers Running Multiple AI Coding Tools</h2>
+          <p>Pin TokenAtlas to a secondary display to watch daily burn in real time, then click any bright heatmap cell to trace exact sessions, workspaces, and models.</p>
+        </div>
+
+        <div class="card-grid">
+          <article class="card">
+            <span class="pill-badge">Privacy-First</span>
+            <h3>Local Log Discovery, Zero Proxy</h3>
+            <p>Auto-discovers local logs from Codex, Claude Code, Antigravity, Gemini CLI, OpenCode, Cursor, Cline, Roo Code, and Kilo Code. Never intercepts model traffic or stores credentials.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">Metric Clarity</span>
+            <h3>Separate Cache Reads from Generation</h3>
+            <p>Repeated prompt cache reads can dwarf real output. Toggle between Total, Uncached Input + Output, Output Only, Cache Read, and Metered Events with one click.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">Deep Insights</span>
+            <h3>Anomalies, Workspaces &amp; Runway</h3>
+            <p>Compare any day against your 14-day active median, group tokens by Codex/Antigravity project folder, inspect 7×24 activity heatmaps, estimate quota runway, and compute API-equivalent cost.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">Apple Native</span>
+            <h3>Multi-Mac iCloud Sync &amp; iPhone Widgets</h3>
+            <p>Merge usage across multiple Macs through your own private iCloud Drive and pin daily plus cumulative totals to your iPhone Home Screen with native WidgetKit.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">Milestones</span>
+            <h3>Gold Peak Days &amp; 20 Achievements</h3>
+            <p>Cross 1.5B daily tokens for a solid gold cell — and 2B+ for animated gold sheen. Unlock 20 retroactive badges from your full history with exact first-achieved dates.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">Share Safely</span>
+            <h3>One-Click Redacted Annual Posters</h3>
+            <p>Generate monthly, annual, or lifetime summary posters ready for social sharing. Account IDs, local paths, project names, and session titles are automatically stripped.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Visual product gallery">
+      <div class="container">
+        <div class="section-header">
+          <h2>From a 325M-Token Day to Exact Sessions and Milestones</h2>
+          <p>All screenshots use synthetic demo data. Click the annual report link to inspect the full-height export layout.</p>
+        </div>
+
+        <div class="showcase-grid">
+          <figure class="showcase-item">
+            <img src="./images/dashboard-demo.png" alt="TokenAtlas macOS dashboard showing 325M daily tokens split across Codex 56%, Antigravity 33%, and Cursor 11%" loading="lazy" decoding="async" />
+            <figcaption><strong>Daily Breakdown &amp; Widget:</strong> Inspect per-provider shares, hover slices for model breakdowns, and jump into session rankings.</figcaption>
+          </figure>
+          <figure class="showcase-item">
+            <img src="./images/gold-days.gif" alt="Animated gold glow on heatmap days exceeding 1.5B and 2B tokens" loading="lazy" decoding="async" />
+            <figcaption><strong>Gold Peak Days:</strong> High-volume days glow gold (1.5B+) and shimmer (2B+), with static highlights for widgets and Reduce Motion.</figcaption>
+          </figure>
+          <figure class="showcase-item">
+            <img src="./images/awards-demo.png" alt="TokenAtlas achievement badges view showing 14 unlocked awards and a 112-day streak" loading="lazy" decoding="async" />
+            <figcaption><strong>20 Retroactive Badges:</strong> Track cumulative volume, single-day spikes, usage streaks, and multi-model exploration. <a class="link-inline" href="./images/tokenatlas-overview-demo.png">View annual poster demo</a>.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="preview" aria-labelledby="preview-title">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="preview-title">Preview of v1.17.2 (build 52)</h2>
+          <p>These features are in a private build. The public download and source still cover <strong>v1.17.1</strong>, with 20 badges and preset reports.</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <span class="pill-badge">32 badges</span>
+            <h3>Earn 14 badges more than once</h3>
+            <p>A 14-day streak earns the seven-day badge twice. Check each badge for the count and every date earned. Syncing the same history again keeps the count unchanged.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">iPhone Duo</span>
+            <h3>Two columns when unfolded</h3>
+            <p>See usage trends and sources on the left, with badges, quotas and sync status on the right in portrait or landscape. Insights pairs a 28-day calendar with hourly activity. Narrow views and larger text use one column.</p>
+          </article>
+          <article class="card">
+            <span class="pill-badge">Custom PNG</span>
+            <h3>Choose what to share</h3>
+            <p>Pick from nine sections, including a heatmap and badge counts. Monthly and annual reports add model changes and cost estimates for priced usage. Preview the 1080-pixel-wide image and save to Photos or Files.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="providers">
+      <div class="container">
+        <div class="section-header">
+          <h2>Supported AI Coding Tools &amp; Model Providers (21)</h2>
+          <p>Only verified token counts enter token charts — subscription credits, currencies (USD/CNY), and request quotas remain cleanly separated in their native units.</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-buttons" role="group" aria-label="Filter supported providers">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All (21)</button>
+            <button type="button" class="filter-btn" data-filter="agent" aria-pressed="false">Local Agents (6)</button>
+            <button type="button" class="filter-btn" data-filter="ide" aria-pressed="false">IDEs &amp; Extensions (7)</button>
+            <button type="button" class="filter-btn" data-filter="api" aria-pressed="false">APIs &amp; Platforms (8)</button>
+          </div>
+          <input id="provider-search" class="search-input" type="search" placeholder="Search tool (e.g. Claude, Cursor, Cline)..." aria-label="Filter supported tools by name" />
+        </div>
+
+        <div class="table-wrap">
+          <table id="provider-table">
+            <thead>
+              <tr>
+                <th>Tool / Provider</th>
+                <th>ID</th>
+                <th>Category</th>
+                <th>Data Collection Method</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-cat="agent"><td><strong>Codex</strong> (incl. Multi-Account &amp; GPT Work)</td><td><code>codex</code></td><td>Local Agent</td><td>Auto-discovers <code>~/.codex</code>, <code>CODEX_HOME</code>, and desktop token logs</td></tr>
+              <tr data-cat="agent"><td><strong>Claude Code</strong></td><td><code>claude</code></td><td>Local Agent</td><td>Auto-discovers <code>~/.claude/projects</code> &amp; <code>CLAUDE_CONFIG_DIR</code> JSONL sessions</td></tr>
+              <tr data-cat="agent"><td><strong>Antigravity (Anti-Gravity)</strong></td><td><code>anti</code></td><td>Local Agent</td><td>Auto-discovers <code>~/.gemini/antigravity*/brain</code> &amp; stats JSON/HTML; merges App + CLI</td></tr>
+              <tr data-cat="agent"><td><strong>Gemini CLI &amp; Gemini App</strong></td><td><code>gemini</code></td><td>Local Agent</td><td>Auto-discovers <code>~/.gemini/tmp/*/chats</code> &amp; <code>GEMINI_CLI_HOME</code> JSON/JSONL</td></tr>
+              <tr data-cat="agent"><td><strong>OpenCode</strong></td><td><code>opencode</code></td><td>Local Agent</td><td>Reads <code>~/.local/share/opencode/opencode.db</code>, <code>OPENCODE_DB</code> &amp; legacy messages</td></tr>
+              <tr data-cat="agent"><td><strong>CodeBuddy CLI</strong></td><td><code>codebuddy</code></td><td>Local Agent</td><td>Reads daily <code>--output-format stream-json</code> JSONL files</td></tr>
+              <tr data-cat="ide"><td><strong>Cursor</strong></td><td><code>cursor</code></td><td>AI IDE</td><td>Reads local IDE <code>globalStorage</code> DB &amp; official Cursor CSV exports</td></tr>
+              <tr data-cat="ide"><td><strong>Cline</strong> (VS Code, CLI, Desktop, SDK)</td><td><code>cline</code></td><td>Extension / CLI</td><td>Reads <code>ui_messages.json</code> &amp; <code>~/.cline/data/sessions</code></td></tr>
+              <tr data-cat="ide"><td><strong>Roo Code</strong></td><td><code>roocode</code></td><td>Extension</td><td>Reads VS Code-family <code>globalStorage</code> task <code>ui_messages.json</code></td></tr>
+              <tr data-cat="ide"><td><strong>Kilo Code</strong> (CLI &amp; IDE)</td><td><code>kilocode</code></td><td>Extension / CLI</td><td>Reads <code>~/.local/share/kilo/kilo.db</code> &amp; legacy extension task files</td></tr>
+              <tr data-cat="ide"><td><strong>Devin &amp; Windsurf / Windsurf - Next</strong></td><td><code>devin</code></td><td>AI IDE / Agent</td><td>Reads local quota caches + built-in <code>devin_usage.py</code> for Analytics v2</td></tr>
+              <tr data-cat="ide"><td><strong>GitHub Copilot</strong></td><td><code>copilot</code></td><td>AI IDE</td><td>Built-in <code>copilot_usage.py</code> for org NDJSON &amp; personal billing CSV/JSON</td></tr>
+              <tr data-cat="ide"><td><strong>WorkBuddy</strong></td><td><code>workbuddy</code></td><td>Desktop App</td><td>Tracks desktop credit balances separately &amp; accepts Provider JSON</td></tr>
+              <tr data-cat="api"><td><strong>OpenAI</strong></td><td><code>openai</code></td><td>Model Platform</td><td>Imports official usage exports via Provider JSON v1</td></tr>
+              <tr data-cat="api"><td><strong>DeepSeek</strong></td><td><code>deepseek</code></td><td>Model Platform</td><td>Reads saved Chat Completions / Responses API <code>.json</code> / <code>.jsonl</code></td></tr>
+              <tr data-cat="api"><td><strong>Grok (xAI)</strong></td><td><code>grok</code></td><td>Model Platform</td><td>Imports official usage exports via Provider JSON v1</td></tr>
+              <tr data-cat="api"><td><strong>Kimi (Moonshot)</strong></td><td><code>kimi</code></td><td>Model Platform</td><td>Imports official usage exports via Provider JSON v1</td></tr>
+              <tr data-cat="api"><td><strong>Qwen</strong></td><td><code>qwen</code></td><td>Model Platform</td><td>Imports official usage exports via Provider JSON v1</td></tr>
+              <tr data-cat="api"><td><strong>Doubao (Volcengine Ark)</strong></td><td><code>doubao</code></td><td>Model Platform</td><td>Imports <code>GetInferenceUsage</code> JSON responses</td></tr>
+              <tr data-cat="api"><td><strong>Tencent Hunyuan</strong></td><td><code>hunyuan</code></td><td>Model Platform</td><td>Reads saved per-request API response JSON/JSONL</td></tr>
+              <tr data-cat="api"><td><strong>Tencent TokenHub</strong></td><td><code>tokenhub</code></td><td>Model Platform</td><td>Imports <code>DescribeUsageRankList</code> JSON responses</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top: 12px; color: var(--text-muted); font-size: 0.9rem;">
+          Need exact file paths, environment variables, or the Provider JSON v1 schema? See <a class="link-inline" href="./supported-tools.html">Supported Tools &amp; Local Paths</a> or <a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/blob/main/work/src/Provider-API.md" rel="noopener">Provider-API.md</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <h2>How TokenAtlas Compares</h2>
+          <p>Why developers choose a native local dashboard over single-tool terminal scripts or cloud proxies.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>TokenAtlas (<code>Xzhisan/TokenAtlas</code>)</th>
+                <th>CLI Statusline Tools</th>
+                <th>Cloud API Proxies</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Native macOS SwiftUI Dashboard</td><td><strong>Yes</strong> (secondary-screen pin)</td><td>No (terminal only)</td><td>Web browser</td></tr>
+              <tr><td>Native iPhone Home Screen Widget</td><td><strong>Yes</strong> (WidgetKit)</td><td>No</td><td>Rarely</td></tr>
+              <tr><td>Multi-Tool Unified Coverage</td><td><strong>21 tools</strong> (agents, IDEs &amp; APIs)</td><td>Usually 1 CLI tool</td><td>Proxied API calls only</td></tr>
+              <tr><td>Zero API Keys &amp; Zero Proxy</td><td><strong>100% local logs</strong></td><td>Yes</td><td>No (routes traffic/keys)</td></tr>
+              <tr><td>Cache Read vs. Output Breakdown</td><td><strong>5 switchable metrics</strong></td><td>Partial</td><td>Varies</td></tr>
+              <tr><td>Multi-Mac Sync</td><td><strong>Private iCloud Drive</strong></td><td>No</td><td>Cloud account required</td></tr>
+              <tr><td>Achievements &amp; Redacted Posters</td><td><strong>20 badges + annual long report</strong></td><td>No</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-header">
+          <h2>Install TokenAtlas</h2>
+          <p>Download the prebuilt Apple Silicon macOS release or build both Mac and iPhone WidgetKit targets directly from source.</p>
+        </div>
+
+        <div class="card-grid">
+          <article class="card">
+            <h3>1. Prebuilt macOS App (Apple Silicon, macOS 14+)</h3>
+            <p>Download <a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">TokenAtlas-1.17.1-macOS-arm64.zip</a>, unzip, and drag <code>Agent用量.app</code> into <code>/Applications</code>. Public builds are locally signed (not Apple-notarized); approve via <em>System Settings → Privacy &amp; Security</em> on first launch.</p>
+            <p><a class="link-inline" href="https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/SHA256SUMS.txt">Download SHA256SUMS.txt</a> alongside the ZIP, then verify the download.</p>
+            <pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>
+          </article>
+          <article class="card">
+            <h3>2. Build macOS &amp; iPhone App from Source</h3>
+            <p>Requires Xcode, Python 3, and Homebrew. Build outputs <code>work/build/Agent用量.app</code>. Add iCloud &amp; App Group env vars to compile the iOS 17+ WidgetKit companion.</p>
+            <pre><code>brew install zstd
+python3 work/deploy.py</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <h2>Frequently Asked Questions</h2>
+          <p>Straight answers about privacy, deduplication, and how <code>Xzhisan/TokenAtlas</code> differs from similarly named repositories.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" name="faq" open>
+            <summary>Does TokenAtlas require my OpenAI, Anthropic, or Gemini API keys?</summary>
+            <div class="faq-answer">
+              <p>No. TokenAtlas discovers local session files already written on your Mac by Codex, Claude Code, Antigravity, Gemini CLI, Cursor, Cline, and OpenCode, or imports official usage reports. You never hand over API keys or route traffic through a proxy.</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>Which AI coding tools and providers does TokenAtlas support?</summary>
+            <div class="faq-answer">
+              <p>TokenAtlas supports 21 providers: Codex (including multi-account and GPT Work), Claude Code, Antigravity (Anti-Gravity), Cursor, Gemini CLI, OpenCode, Cline, Roo Code, Kilo Code, Devin (including Windsurf and Windsurf - Next), GitHub Copilot, CodeBuddy, WorkBuddy, OpenAI, DeepSeek, Grok, Kimi, Qwen, Doubao (Volcengine Ark), Tencent Hunyuan, and Tencent TokenHub.</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>How is Xzhisan/TokenAtlas different from other repos named TokenAtlas?</summary>
+            <div class="faq-answer">
+              <p><code>Xzhisan/TokenAtlas</code> is specifically a <strong>native SwiftUI macOS dashboard and iPhone WidgetKit app</strong> for multi-tool AI coding token tracking across 21 providers. It is unrelated to terminal-only energy scripts or VS Code design-token plugins that share a similar name.</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>What data leaves my Mac if I turn on iCloud sync or export an annual poster?</summary>
+            <div class="faq-answer">
+              <p>Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles.</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>How does TokenAtlas avoid double-counting native logs and imported reports?</summary>
+            <div class="faq-answer">
+              <p>TokenAtlas keeps one authoritative dataset per provider per day. Native local logs take precedence for Codex, Antigravity, Claude Code, and Gemini CLI (imports fill missing dates), while official CSV/imported reports take precedence for Cursor.</p>
+            </div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>Can I earn badges repeatedly and customize reports in the public release?</summary>
+            <div class="faq-answer">
+              <p>The public v1.17.1 release has 20 badges and preset reports. Private build v1.17.2 (52) has 32 badges, including 14 repeatable ones, two-column layouts on iPhone Duo and custom PNG reports. These changes are still in preview.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>
+        <strong>TokenAtlas</strong> (<code>Xzhisan/TokenAtlas</code>) · MIT License · Native SwiftUI for macOS 14+ &amp; iOS 17+
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">GitHub</a>
+        <a href="https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1" rel="noopener">Releases</a>
+        <a href="./supported-tools.html">Supported Tools</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="./zh/" hreflang="zh-CN">简体中文</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('.filter-btn');
+      const search = document.getElementById('provider-search');
+      const rows = document.querySelectorAll('#provider-table tbody tr');
+      let activeCat = 'all';
+
+      function applyFilters() {
+        const q = (search.value || '').trim().toLowerCase();
+        rows.forEach((row) => {
+          const catMatch = activeCat === 'all' || row.dataset.cat === activeCat;
+          const textMatch = !q || row.textContent.toLowerCase().includes(q);
+          row.classList.toggle('hidden-row', !(catMatch && textMatch));
+        });
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.filter;
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          applyFilters();
+        });
+      });
+
+      search.addEventListener('input', applyFilters);
+    })();
+  </script>
+</body>
+</html>

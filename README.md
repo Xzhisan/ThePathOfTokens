@@ -1,41 +1,123 @@
-![TokenAtlas · Mac 与 iPhone 上的 AI 用量地图](docs/images/tokenatlas-cover.jpg)
+<p align="center">
+  <img src="docs/images/tokenatlas-cover.jpg" alt="TokenAtlas — Native macOS and iOS AI coding token usage dashboard and widget" width="100%" />
+</p>
 
-# 今天的 Token 花在哪儿了？
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://xzhisan.github.io/TokenAtlas/">Website</a> · <a href="https://github.com/Xzhisan/TokenAtlas/releases/latest">Download macOS App</a> · <a href="work/src/Provider-API.md">Provider API</a>
+</p>
 
-TokenAtlas 把 Codex、Claude Code、Anti-Gravity 等工具的用量和剩余额度放进一张 Mac 看板。把它固定在副屏上，随时看今天用了多少。遇到一个特别亮的格子，点开就能回看那天在忙什么。
+<p align="center">
+  <a href="https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1"><img src="https://img.shields.io/badge/release-v1.17.1-d4af37?style=flat-square" alt="Release v1.17.1" /></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2014%2B%20%7C%20iOS%2017%2B-000000?style=flat-square&logo=apple" alt="macOS 14+ and iOS 17+" />
+  <img src="https://img.shields.io/badge/built%20with-SwiftUI%20%26%20WidgetKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="Built with SwiftUI and WidgetKit" />
+  <img src="https://img.shields.io/badge/privacy-100%25%20local%20%C2%B7%20no%20API%20keys-16a34a?style=flat-square" alt="100% local, no API keys required" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
+</p>
 
-**[下载 Mac 版 · v1.17.1](https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip)**　·　[更新说明与校验](https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1)　·　[接入更多工具](work/src/Provider-API.md)　·　[查看长报样张](docs/images/tokenatlas-overview-demo.png)
+# TokenAtlas — Native macOS & iOS AI Token Usage Dashboard
 
-![Mac 小组件示例，当日合计 3.25 亿 Token，Codex 占 56%，Anti-Gravity 占 33%，Cursor 占 11%](docs/images/dashboard-demo.png)
+> **Where did today's tokens go?**<br>
+> **TokenAtlas** (`Xzhisan/TokenAtlas`) is an open-source, **100% local SwiftUI macOS dashboard and iOS WidgetKit app** that tracks AI coding token usage, cache vs. output breakdown, remaining quotas, and session insights across **21 AI coding tools and model providers** — including **Codex, Claude Code, Antigravity (Anti-Gravity), Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, Windsurf, GitHub Copilot, and DeepSeek** — without ever asking for your API keys or routing traffic through a proxy.
 
-## 从一天，看到一次会话
+**[Download macOS App · v1.17.1 (Apple Silicon)](https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip)** · [Release Notes & SHA-256](https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1) · [Connect More Tools](work/src/Provider-API.md) · [View Annual Report Demo](docs/images/tokenatlas-overview-demo.png) · [Private build preview](https://xzhisan.github.io/TokenAtlas/#preview)
 
-上图这一天用了 **3.25 亿 Token**，其中 Codex 占 **56%**。想知道这 1.82 亿都用在哪儿？在 Mac 主窗口或副屏看板里试试这三步。
+![TokenAtlas macOS widget and dashboard showing 325M daily tokens split across Codex 56%, Antigravity 33%, and Cursor 11%](docs/images/dashboard-demo.png)
 
-1. **选一天**。点热力图上的格子，悬停在来源扇区，查看每个模型的用量和它占全天的比例。
-2. **找出高峰**。切到「会话排行」找出用量最高的会话。打开「洞察」，还可以按项目和时段回看。
-3. **分开看缓存和输出**。切换柱状图旁的统计口径，看看有多少上下文被重复读取，模型又实际生成了多少内容。
+---
 
-## 一路用下来，留下了什么？
+## Why TokenAtlas?
 
-![成就示例，已获得 14 枚奖章，最长连续使用 112 天，下方展示其中 7 项的进度](docs/images/awards-demo.png)
+Most AI coding tools scatter logs across local JSONL files, SQLite databases, IDE extensions, and billing CSVs. TokenAtlas unifies them into a single native Apple Silicon dashboard you can pin to a secondary display or glance at on your iPhone Home Screen.
 
-第一次单日突破、连续使用一个月、同一天尝试多种模型……**20 枚成就奖章**会从已有记录里找回首次达成的那一天。高峰日会在热力图上亮起金光。想分享时，一键生成月报、年报或历史长图，图中会隐去账号、项目名和会话标题。
+- **Zero API Keys & Zero Proxy** — Automatically discovers local session logs on your Mac or imports official usage reports. TokenAtlas processes usage logs on your Mac. Multi-device sync is optional.
+- **21 Supported AI Tools & Providers** — Tracks CLI agents, AI IDEs, VS Code extensions, and API usage reports in one unified timeline.
+- **Cache vs. Output Clarity** — Switch metrics between **Total Tokens**, **Uncached Input + Output**, **Output Only**, **Cache Read**, and **Metered Events** so repeated context reads never distort real generation volume.
+- **Deep Usage Insights** — Inspect daily anomalies against your 14-day active median, rank top sessions, group usage by project/workspace, view 7×24 time-of-day heatmaps, estimate quota runway, and calculate API-equivalent cost using custom per-model pricing.
+- **Gold Peak Days, 20 Achievements & Privacy-Safe Posters** — Days with **1.5B tokens or more** glow solid gold (and **2B+** add an animated sheen). Unlock **20 retroactive badges** and export monthly, annual, or lifetime shareable posters with accounts, project names, and session titles automatically redacted.
+- **Multi-Mac iCloud Sync & iPhone WidgetKit** — Merge stats across multiple Macs via your private iCloud Drive and pin daily + cumulative totals to your iPhone Home Screen.
 
-*以上示例均使用虚构数据。* [用量与成就怎么算](docs/usage-insights.md) · [长报文案模板](docs/usage-report-template.md)
+---
 
-## 开始使用
+## Supported AI Coding Tools & Providers (21 Total)
 
-**Apple 芯片 Mac，macOS 14 或更高版本。** 解压后将 `Agent用量.app` 拖入「应用程序」。公开包采用本地签名，未经 Apple 公证。采集需要 `/usr/bin/python3`，若系统提示缺少开发者工具，请安装 Xcode 命令行工具。
+TokenAtlas only counts verified token numbers in token charts — credits, balances, and request quotas are displayed separately in their original units.
 
-首次打开「数据来源」，查看自动发现的本机记录。找不到某个工具时，可指定数据目录或[导入官方用量报表](work/src/Provider-API.md)。只统计有明确计数的 Token，积分和余额单独显示。
+| Category | Supported Tools / Providers | How TokenAtlas Reads Data |
+| :--- | :--- | :--- |
+| **Local AI Coding Agents** | **Codex** (incl. multi-account & GPT Work), **Claude Code**, **Antigravity / Anti-Gravity**, **Gemini CLI**, **OpenCode**, **CodeBuddy CLI** | Auto-discovers local logs (`~/.codex`, `~/.claude/projects`, `~/.gemini/antigravity/brain`, `~/.gemini/tmp`, `opencode.db`, stream JSONL) |
+| **AI IDEs & Extensions** | **Cursor**, **Cline** (IDE / CLI / Desktop / SDK), **Roo Code**, **Kilo Code** (CLI & IDE), **Devin**, **Windsurf / Windsurf - Next**, **GitHub Copilot**, **WorkBuddy** | Reads local IDE/extension storage (`globalStorage`, `ui_messages.json`, `kilo.db`), quota caches, Cursor CSV, or official reports via built-in converters |
+| **Model Platforms & APIs** | **OpenAI**, **DeepSeek**, **Grok**, **Kimi**, **Qwen**, **Doubao (Volcengine Ark)**, **Tencent Hunyuan**, **Tencent TokenHub** | Imports saved API response logs (`.json` / `.jsonl` / `.ndjson`), official usage exports, or standard [Provider JSON v1](work/src/Provider-API.md) |
 
-在多台 Mac 上开启同一 iCloud 账号的设备同步，即可切换单机或合计。iPhone 小组件把当日和累计用量放在一起，需自行构建安装。同步和分享范围见[设备与隐私](docs/usage-insights.md#设备与隐私)。
+> See [Provider-API.md](work/src/Provider-API.md) for exact file paths, environment variables (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GEMINI_CLI_HOME`, `OPENCODE_DB`, `KILO_DB`), and built-in scripts for Devin Analytics v2 and GitHub Copilot usage reports.
+
+---
+
+## From a Single Day to a Single Session
+
+In the dashboard above, one day consumed **325M tokens** (with **Codex** accounting for **56%**). Tracing where those tokens went takes three steps:
+
+1. **Pick any day on the heatmap** — Hover over provider slices to see per-model token counts and share of the day.
+2. **Drill into spikes** — Switch to **Session Ranking** to locate the heaviest sessions, or open **Insights** to break down usage by project workspace, hour of day, and quota runway.
+3. **Separate cache from generation** — Toggle the metric selector next to the 14-day bar chart to compare cached context reads against uncached input and output tokens.
+
+---
+
+## Achievements, Gold Peak Days & Shareable Posters
+
+<p align="center">
+  <img src="docs/images/gold-days.gif" alt="TokenAtlas animated gold glow on high-volume peak token days" width="88%" />
+</p>
+
+![TokenAtlas achievements view showing 14 unlocked badges, 112-day longest streak, and progress bars](docs/images/awards-demo.png)
+
+- **20 Achievement Badges in v1.17.1** across four tracks — *Cumulative Milestones* (100M to 100B), *Single-Day Breakthroughs* (500M to 2B), *Usage Streaks* (7 to 180 days & full calendar month), and *Multi-Tool Exploration* — automatically backfilled from your historical logs with exact first-achieved dates.
+- **One-Click Monthly, Annual & Lifetime Reports** — Export crisp summary posters ([view sample](docs/images/tokenatlas-overview-demo.png)). Account identifiers, local paths, project names, and session titles are stripped automatically before export.
+
+*All screenshots use synthetic demo data.* See [Usage Insights & Achievement Rules](docs/usage-insights.md) and [Report Templates](docs/usage-report-template.md).
+
+---
+
+## Preview of v1.17.2 (build 52)
+
+These features are in a private build. The public download and source still cover **v1.17.1**, with 20 badges and preset reports.
+
+- **32 badges, 14 repeatable.** Open a badge to see the count, first and latest dates, and each time you earned it. A 14-day streak earns the seven-day badge twice. Daily badges count once per qualifying day. Two monthly badges reward 20 active days or a full calendar month. Totals are recalculated from history in UTC+8, so syncing the same records again adds no extra awards.
+- **iPhone Duo.** Unfold the screen to see the dashboard and Insights in two columns in portrait or landscape. The left column shows a 14-day trend and a seven-day source breakdown. The right shows badges, quotas and sync status. In Insights, compare the 28-day calendar with hourly activity. The badge grid adapts to the available width. Narrow screens and larger text use a single-column view.
+- **Custom PNG reports.** Combine any of nine sections for an all-time report, including the heatmap, badge counts, model rankings and token breakdown. Monthly and annual reports add a tenth section for model changes and estimated costs where prices are available. Awards appear on the dates earned, including streaks that began before the selected period. Preview the 1080-pixel-wide image and save it to Photos or Files. The standard report and ten individual charts remain available.
+
+---
+
+## How TokenAtlas Compares
+
+| Feature | **TokenAtlas** (`Xzhisan/TokenAtlas`) | CLI Statusline / Terminal Monitors | Cloud API Proxies / Gateways |
+| :--- | :---: | :---: | :---: |
+| Native macOS SwiftUI Dashboard & Secondary-Screen Pin | Yes | No (terminal only) | Web browser |
+| Native iPhone WidgetKit Home Screen Widget | Yes | No | Rarely |
+| Multi-Tool Unified Tracking (21 agents, IDEs & APIs) | Yes | Usually 1 tool | Only proxied API calls |
+| Zero API Keys & Zero Traffic Interception | Yes (100% local logs) | Yes | No (requires routing/keys) |
+| Cache Read vs. Output Metric Switching | Yes | Partial | Varies |
+| Multi-Mac Sync via Private iCloud Drive | Yes | No | Cloud account required |
+| Retroactive Achievements & Privacy-Safe Annual Posters | Yes | No | No |
+
+---
+
+## Quick Start
+
+### Option 1: Download Prebuilt macOS App (Recommended)
+
+**Requirements:** Apple Silicon Mac (`arm64`), **macOS 14 or later**, and `/usr/bin/python3` (install Xcode Command Line Tools if prompted).
+
+1. Download [`TokenAtlas-1.17.1-macOS-arm64.zip`](https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip) (optional: verify integrity with [`SHA256SUMS.txt`](https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/SHA256SUMS.txt) via `shasum -a 256 -c SHA256SUMS.txt`).
+2. Unzip and drag `Agent用量.app` into `/Applications`.
+   > **Note on macOS Gatekeeper:** The public release uses a local ad-hoc signature and is not Apple-notarized. Right-click → **Open** (or allow it in **System Settings → Privacy & Security**) on first launch.
+3. Open **Data Sources** to review auto-discovered local AI tools, add custom directories, or import official CSV/JSON usage reports.
+
+### Option 2: Build macOS App from Source
 
 <details>
-<summary>从源码构建 Mac 版</summary>
+<summary>Build instructions (Xcode + Python 3 + Homebrew)</summary>
 
-安装 Xcode、Python 3 和 Homebrew 后，在仓库根目录运行以下命令。构建产物位于 `work/build/Agent用量.app`。
+Run from the repository root. The compiled app is output to `work/build/Agent用量.app`:
 
 ```sh
 brew install zstd
@@ -44,10 +126,12 @@ python3 work/deploy.py
 
 </details>
 
-<details>
-<summary>配置 iPhone 和 iCloud 同步</summary>
+### Option 3: Build iPhone App & iCloud Multi-Device Sync
 
-iPhone 版需要 iOS 17+。在自己的 Apple 开发者团队配置 App Group 和 iCloud Documents 容器，两端构建时使用相同标识。将示例中的前缀换成自己的。
+<details>
+<summary>Configure iOS 17+ WidgetKit & iCloud Drive sync</summary>
+
+The iPhone companion app and WidgetKit widget require **iOS 17+** and your own Apple Developer team with matching App Group and iCloud Documents container identifiers on both Mac and iPhone:
 
 ```sh
 export TOKENATLAS_BUNDLE_PREFIX=com.yourname.TokenAtlas
@@ -58,10 +142,47 @@ python3 work/make_phone_project.py
 open work/phone/AgentUsagePhone.xcodeproj
 ```
 
-在 Xcode 中为 iPhone App 和小组件选择团队并安装到手机。两台设备登录同一个 iCloud 云盘账号，Mac 生成快照后，即可在手机主屏添加「Agent 用量」小组件。
+Select your Apple Developer team in Xcode for both the iPhone app and Widget Extension targets, install to your iPhone, and sign into the same iCloud Drive account on Mac and iPhone. Once Mac writes a snapshot, add the TokenAtlas widget to your iPhone Home Screen.
 
 </details>
 
-## 许可证
+---
 
-[MIT](LICENSE) · [第三方图标许可](work/src/marks/LICENSE.txt) · [Zstandard 许可](work/third-party/Zstandard-LICENSE.txt)
+## Frequently Asked Questions (FAQ)
+
+<details>
+<summary><strong>Does TokenAtlas need my OpenAI, Anthropic, or Gemini API keys?</strong></summary>
+
+No. TokenAtlas reads local session files already stored on your Mac by tools like Codex, Claude Code, Antigravity, Gemini CLI, Cursor, Cline, and OpenCode, or lets you import official usage CSV/JSON exports. No API keys are requested or stored.
+
+</details>
+
+<details>
+<summary><strong>What data leaves my Mac if I enable iCloud sync or export a report?</strong></summary>
+
+Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles. See [Device & Privacy](docs/usage-insights.md#设备与隐私).
+
+</details>
+
+<details>
+<summary><strong>Why are there other GitHub repositories named "TokenAtlas"?</strong></summary>
+
+`Xzhisan/TokenAtlas` is specifically the **native SwiftUI macOS dashboard & iOS WidgetKit app** for tracking multi-tool AI coding token usage (Codex, Claude Code, Antigravity, Cursor, Gemini CLI, Cline, and 15+ more providers). It is unrelated to terminal-only energy monitors or VS Code design-token editors that share a similar name.
+
+</details>
+
+<details>
+<summary><strong>How does TokenAtlas avoid double-counting when I import official reports?</strong></summary>
+
+TokenAtlas picks one authoritative record per source per day. Native local logs take priority for Codex, Antigravity, Claude Code, and Gemini CLI (imports only fill missing dates), while official CSV/imported reports take priority for Cursor. See [Provider-API.md](work/src/Provider-API.md) for full deduplication rules.
+
+</details>
+
+---
+
+## Documentation & License
+
+- [Provider API & Local Discovery Paths (v1)](work/src/Provider-API.md)
+- [Usage Insights, Metrics, Achievements & Privacy](docs/usage-insights.md)
+- [Annual & Monthly Report Copy Templates](docs/usage-report-template.md)
+- License: [MIT](LICENSE) · [Third-Party Marks License](work/src/marks/LICENSE.txt) · [Zstandard License](work/third-party/Zstandard-LICENSE.txt)
