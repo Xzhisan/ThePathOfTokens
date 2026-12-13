@@ -47,6 +47,17 @@ import Foundation
         }
 
         try await select("page-sessions")
+        // Browsing the heatmap retains the selected date and panel.
+        try await select("2026-11-10")
+        let beforePage = UsagePanelState(defaults: defaults)
+        try await select("heat-104-2025-04-06")
+        precondition(UsagePanelState(defaults: defaults) == beforePage && defaults.string(forKey: "selectedDay") == "2026-11-10")
+        precondition(defaults.string(forKey: "heatmapPage") == "heat-104-2025-04-06")
+        try await select("2026-11-11")
+        precondition(defaults.string(forKey: "heatmapPage") == nil)
+        try await select("heat-52-2025-11-02")
+        try await select("today")
+        precondition(defaults.string(forKey: "heatmapPage") == nil && defaults.string(forKey: "selectedDay") == nil)
         try await select("scope-all")
         try await select("session-example")
         try await select("page-sessions")

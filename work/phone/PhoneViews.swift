@@ -8,10 +8,21 @@ enum PhoneInk {
     static let mint = Color(red: 0.39, green: 0.87, blue: 0.72)
     static let gold = Color(red: 1, green: 0.68, blue: 0.12)
     static let glint = Color(red: 1, green: 0.97, blue: 0.78)
-    static let colors: [Color] = [.cyan, .purple, mint, .orange, .pink, .yellow, .blue, .teal]
     static func provider(_ id: String) -> Color {
-        let providers = ["codex", "anti", "devin", "claude", "gemini", "kimi", "deepseek", "openai", "qwen", "grok", "cursor"]
-        return colors[(providers.firstIndex(of: id) ?? 0) % colors.count]
+        switch id {
+        case "codex": return Color(red: 0.43, green: 0.70, blue: 1)
+        case "anti": return Color(red: 0.78, green: 0.62, blue: 0.99)
+        case "devin": return Color(red: 0.36, green: 0.78, blue: 0.68)
+        case "cursor": return Color(white: 0.84)
+        case "deepseek": return Color(red: 0.38, green: 0.55, blue: 1)
+        case "claude": return Color(red: 1, green: 0.60, blue: 0.36)
+        case "gemini": return Color(red: 0.91, green: 0.58, blue: 0.78)
+        case "openai": return Color(red: 0.38, green: 0.80, blue: 0.79)
+        case "grok": return Color(red: 0.80, green: 0.82, blue: 0.90)
+        case "kimi": return Color(red: 0.98, green: 0.86, blue: 0.57)
+        case "qwen": return Color(red: 0.63, green: 0.58, blue: 0.94)
+        default: return secondary
+        }
     }
     static func account(_ slot: Int) -> Color {
         let palette: [Color] = [Color(red: 1, green: 0.45, blue: 0.45), mint, .yellow, .cyan, .purple]
@@ -20,6 +31,11 @@ enum PhoneInk {
 }
 
 enum PhoneFormat {
+    private static let usageCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        return calendar
+    }()
     static func tokens(_ count: Int64) -> String {
         if count >= 100_000_000 { return String(format: "%.2f 亿", Double(count) / 100_000_000) }
         if count >= 10_000 { return String(format: "%.1f 万", Double(count) / 10_000) }
@@ -49,10 +65,18 @@ enum PhoneFormat {
     }
 
     static func dayKey(_ now: Date) -> String {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
-        let parts = c.dateComponents([.year, .month, .day], from: now)
+        let parts = usageCalendar.dateComponents([.year, .month, .day], from: now)
         return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+    }
+
+    static func nextDayStart(after date: Date) -> Date {
+        usageCalendar.dateInterval(of: .day, for: date)?.end ?? date.addingTimeInterval(86_400)
+    }
+}
+
+extension PhoneSnapshot {
+    func tokenTotal(on dayKey: String) -> Int64? {
+        days.first(where: { $0.day == dayKey })?.sources.reduce(Int64(0)) { $0 + $1.tokens }
     }
 }
 
@@ -90,21 +114,25 @@ enum PhoneLink {
         parts.queryItems = [URLQueryItem(name: "day", value: key)]
         return parts.url!
     }
-    static func provider(_ key: String) -> URL {
+    static func provider(_ key: String, day: String? = nil) -> URL {
         var parts = URLComponents(url: models, resolvingAgainstBaseURL: false)!
-        parts.queryItems = [URLQueryItem(name: "provider", value: key)]
+        var query = [URLQueryItem(name: "provider", value: key)]
+        if let day { query.append(URLQueryItem(name: "day", value: day)) }
+        parts.queryItems = query
         return parts.url!
     }
 }
 
 struct PhoneActivity: View {
     let days: [PhoneDay]
+    var animated = false
     var body: some View {
         let recent = days.suffix(14)
         HStack(spacing: 3) {
             ForEach(recent, id: \.day) { day in
                 RoundedRectangle(cornerRadius: 2)
                     .fill(day.rarity.color)
+                    .overlay { if day.isGold { GoldDayMark(radius: 2, radiant: day.radiant, animated: animated) } }
                     .frame(maxWidth: .infinity)
             }
         }

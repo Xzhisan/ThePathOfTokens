@@ -337,7 +337,7 @@ struct Meter:View {
                     Circle().inset(by:1.75).trim(from:0,to:min(1,Swift.max(0,item.value/max)))
                         .stroke(tint,style:StrokeStyle(lineWidth:3.5,lineCap:.round)).rotationEffect(.degrees(-90))
                 } else { Circle().inset(by:1.7).stroke(tint.opacity(0.75),style:StrokeStyle(lineWidth:2,dash:[2,3])) }
-                Image("mark-"+item.provider).resizable().interpolation(.high).scaledToFit().frame(width:mark,height:mark)
+                SourceMark(provider: item.provider).frame(width:mark,height:mark)
                 }
                 Text(item.current(at: asOf) == nil ? "—" : item.amount).font(.system(size:10,weight:.bold,design:.rounded)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.64).padding(.horizontal,3).background(Ink.bg).foregroundStyle(Ink.text)
@@ -448,7 +448,7 @@ struct BalanceRail:View {
         }.buttonStyle(.plain)
             .popover(isPresented:Binding(get:{ opened == item.id },set:{ if !$0 { opened = nil } }), arrowEdge:.trailing) {
                 if item.unit == "%" {
-                    QuotaHistoryView(title:item.displayTitle,tracks:tracks[item.id] ?? [],primary:item.primaryWindow,now:asOf)
+                    QuotaHistoryView(title:item.displayTitle,tracks:Snapshot.read()?.quotaTracks?[item.id] ?? tracks[item.id] ?? [],primary:item.primaryWindow,now:asOf)
                         .padding(14).frame(width:320)
                 } else {
                     VStack(alignment:.leading) { Text(item.displayTitle).bold(); Text(item.amount); Text(item.note).font(.caption) }.padding()

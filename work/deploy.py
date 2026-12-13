@@ -15,10 +15,10 @@ import tempfile
 WORK = Path(__file__).resolve().parent
 SRC = WORK / "src"
 NAME = "Agent用量.app"
-VERSION = "1.13.1"
-BUILD = "44"
+VERSION = "1.17.1"
+BUILD = "51"
 MINIMUM = "14.0"
-COMMON = ["Dashboard", "UsagePanel", "Model", "Balances", "AccountTiers", "Shares"]
+COMMON = ["AtlasLab", "DeviceUsageSnapshot", "DeviceCloudTransport", "DeviceSync", "DeviceSyncViews", "Dashboard", "UsagePanel", "Model", "Balances", "AccountTiers", "Shares"]
 
 
 def run(*args):
@@ -52,7 +52,7 @@ def bundle_info(executable, title, identifier, prefix, cloud):
 
 def compile_swift(sources, destination, architecture, cache):
     destination.parent.mkdir(parents=True, exist_ok=True)
-    run("xcrun", "--sdk", "macosx", "swiftc", "-O", "-target", f"{architecture}-apple-macos{MINIMUM}",
+    run("xcrun", "--sdk", "macosx", "swiftc", "-O", "-D", "ATLAS_LAB", "-target", f"{architecture}-apple-macos{MINIMUM}",
         "-module-cache-path", cache, *sources, "-o", destination)
 
 
@@ -94,7 +94,7 @@ def build_app(build_dir, prefix, cloud):
         write_plist(helper_contents / "Info.plist", helper_info)
 
         shared = [WORK / "phone" / (name + ".swift") for name in (
-            "UsageInsights", "UsageRarity", "PhoneSync", "SharePosterData", "SharePosterRenderer", "SharePosterExport"
+            "UsageInsights", "UsageRarity", "PhoneSync", "SharePosterData", "SharePosterRenderer", "SharePosterExport", "AtlasAwards", "AwardGallery"
         )]
         host_sources = [SRC / (name + ".swift") for name in ["Host", *COMMON, "SourceSettings", "Leaderboard", "WidgetDelivery"]]
         compile_swift(host_sources + shared, contents / "MacOS/TokenAtlas", architecture, cache)
@@ -116,6 +116,9 @@ def build_app(build_dir, prefix, cloud):
             "CURRENT_PROJECT_VERSION=" + BUILD, "MARKETING_VERSION=" + VERSION, "build")
         widget = contents / "PlugIns/AgentUsageWidget.appex"
         shutil.copytree(derived / "Build/Products/Release" / widget.name, widget, symlinks=True)
+        # Xcode can retain the builder's absolute source paths in the Mach-O debug map.
+        # Strip debug symbols before signing the redistributed extension.
+        run("/usr/bin/strip", "-S", widget / "Contents/MacOS/AgentUsageWidget")
 
         assets = staging / "assets"
         assets.mkdir()
@@ -128,7 +131,11 @@ def build_app(build_dir, prefix, cloud):
             shutil.copyfile(SRC / "marks/LICENSE.txt", resources / "Provider-Icons-LICENSE.txt")
         resources = contents / "Resources"
         shutil.copyfile(WORK / "macos/AgentUsage.icns", resources / "AgentUsage.icns")
-        for name in ["collect.py", "providers.py", "discovery.py", "local_usage.py", "codex_quota.py", "live_quota.py", "codex_activity.py", "codex_desktop_usage.py", "work_coverage.py", "quota_history.py", "session_ranks.py", "anti_models.py", "community.py", "Provider-API.md"]:
+        for name in ["collect.py", "atlas_insights.py", "providers.py", "discovery.py", "local_usage.py", "codex_quota.py", "live_quota.py",
+                     "codex_activity.py", "codex_desktop_usage.py", "work_coverage.py", "quota_history.py",
+                     "session_ranks.py", "anti_models.py", "community.py", "api_response_usage.py", "ark_usage.py",
+                     "tokenhub_usage.py", "workbuddy_usage.py", "vscode_agent_usage.py", "opencode_usage.py",
+                     "copilot_usage.py", "devin_usage.py", "Provider-API.md"]:
             shutil.copyfile(SRC / name, resources / name)
         shutil.copyfile(WORK / "third-party/Zstandard-LICENSE.txt", resources / "Zstandard-LICENSE.txt")
         dynamic_zstd = build_dir / "Frameworks/libzstd.1.dylib"
@@ -143,7 +150,8 @@ def build_app(build_dir, prefix, cloud):
         write_plist(entitlements, {
             "com.apple.security.app-sandbox": True,
             "com.apple.security.temporary-exception.files.home-relative-path.read-only": [
-                state + "/summary.json", state + "/quota-appearance.json", state + "/quota-order.json"],
+                state + "/summary.json", state + "/quota-appearance.json", state + "/quota-order.json",
+                state + "/heatmap-range.json"],
         })
         sign(contents / "MacOS/token-scan")
         sign(helper)

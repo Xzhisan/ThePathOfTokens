@@ -111,6 +111,7 @@ import Foundation
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
+        try verifyHeatmapRanges(snapshot: snapshot, directory: directory)
         let file = directory.appendingPathComponent("summary.json")
         let bytes = try JSONEncoder().encode(snapshot)
         let object = try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
@@ -128,6 +129,47 @@ import Foundation
         try FileManager.default.removeItem(at: file)
         precondition(Snapshot.read(file) == nil)
         print("Passed dashboard day boundaries, colors, multi-source totals, composition, snapshot replacement, and cache round trip.")
+    }
+
+    private static func verifyHeatmapRanges(snapshot: Snapshot, directory: URL) throws {
+        let file = directory.appendingPathComponent("preferences/heatmap-range.json")
+        precondition(HeatmapRange.read(at: file) == .year)
+        let day = Calendar8.iso.date(from: "2025-01-05")! // Sunday at the end of a week spanning two years.
+        for range in HeatmapRange.allCases {
+            try range.write(to: file)
+            precondition(HeatmapRange.read(at: file) == range)
+            let chart = snapshot.chart(ending: day, weeks: range.rawValue)
+            precondition(chart.keys.count == range.rawValue * 7 && chart.bars.count == 14)
+            precondition(chart.keys.last == "2025-01-05" && Calendar8.weekStart(chart.first) == chart.first)
+            for width: CGFloat in [225, 320, 650] {
+                let latest = HeatmapViewport(range: range, plotWidth: width, focusIndex: nil)
+                precondition(latest.page == latest.pageCount - 1)
+                if range == .year && width == 650 { precondition(latest.pageCount == 1 && latest.weeksPerPage == 52) }
+                if range == .twoYears { precondition(latest.pageCount >= 2) }
+                var days: [String] = []
+                for page in 0..<latest.pageCount {
+                    let anchor = latest.dayIndex(onPage: page, todayIndex: chart.todayIndex)!
+                    let viewport = HeatmapViewport(range: range, plotWidth: width, focusIndex: anchor)
+                    precondition(viewport.page == page)
+                    days.append(contentsOf: chart.keys[viewport.days])
+                }
+                precondition(days == chart.keys)
+                precondition(latest.dayIndex(onPage: -1, todayIndex: chart.todayIndex) == nil)
+                precondition(latest.dayIndex(onPage: latest.pageCount, todayIndex: chart.todayIndex) == nil)
+            }
+        }
+        let long = snapshot.chart(ending: day, weeks: 104)
+        precondition(long.keys.first == "2023-01-09" && long.keys.contains("2024-02-29"))
+        let monday = snapshot.chart(ending: day.addingTimeInterval(86400), weeks: 104)
+        precondition(monday.keys.first == "2023-01-16" && monday.keys[monday.todayIndex] == "2025-01-06")
+        let narrow = HeatmapViewport(range: .twoYears, plotWidth: 240, focusIndex: nil)
+        precondition(narrow.dayIndex(onPage: narrow.page, todayIndex: monday.todayIndex) == monday.todayIndex)
+        let key = HeatmapRange.twoYears.pageOption(for: "2024-02-29")
+        precondition(HeatmapRange.twoYears.day(fromPageOption: key).map(Calendar8.key) == "2024-02-29")
+        precondition(HeatmapRange.year.day(fromPageOption: key) == nil)
+        precondition(HeatmapRange.twoYears.day(fromPageOption: "heat-104-2025-02-29") == nil)
+        try Data("999".utf8).write(to: file)
+        precondition(HeatmapRange.read(at: file) == .year)
     }
 
     private static func verifySourceActivity() throws {

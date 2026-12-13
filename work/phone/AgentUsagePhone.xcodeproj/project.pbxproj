@@ -54,6 +54,28 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>849791F58F8B58DF92D8AC32</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>AtlasAwards.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E1FBD6453F175FB080BF9606</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>AwardGallery.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>769E9BD532155BFAB9F08874</key>
 		<dict>
 			<key>isa</key>
@@ -250,6 +272,8 @@
 				<string>1A5C14D7A7205C558C926A32</string>
 				<string>5CD94045941E59A9BCDA4176</string>
 				<string>048680EF3C8F586BA3106BFA</string>
+				<string>849791F58F8B58DF92D8AC32</string>
+				<string>E1FBD6453F175FB080BF9606</string>
 				<string>769E9BD532155BFAB9F08874</string>
 				<string>DFC95893DF925CFE84E9007A</string>
 				<string>F8D107F5750A570AAD99AE6F</string>
@@ -628,6 +652,20 @@
 			<key>fileRef</key>
 			<string>048680EF3C8F586BA3106BFA</string>
 		</dict>
+		<key>1E8B8E84939456C7AFB5B31C</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>849791F58F8B58DF92D8AC32</string>
+		</dict>
+		<key>990AA64103A9588DB2B32EF9</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>E1FBD6453F175FB080BF9606</string>
+		</dict>
 		<key>A76AFBFF6D76516CA4C2BC6C</key>
 		<dict>
 			<key>isa</key>
@@ -689,6 +727,8 @@
 				<string>CB87D2DC13AC5AD89EC79AD7</string>
 				<string>93AD851953EB50A1966F4C4F</string>
 				<string>D1D21757E8F15964A849DC0C</string>
+				<string>1E8B8E84939456C7AFB5B31C</string>
+				<string>990AA64103A9588DB2B32EF9</string>
 				<string>A76AFBFF6D76516CA4C2BC6C</string>
 				<string>9513FB8ACB365BB98865F4B3</string>
 				<string>13C8ACE04D91546BAD28B09F</string>
@@ -927,9 +967,9 @@
 				<key>ENABLE_USER_SCRIPT_SANDBOXING</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>44</string>
+				<string>51</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.13.1</string>
+				<string>1.17.1</string>
 				<key>SWIFT_EMIT_LOC_STRINGS</key>
 				<string>YES</string>
 				<key>SWIFT_OPTIMIZATION_LEVEL</key>
@@ -965,9 +1005,9 @@
 				<key>ENABLE_USER_SCRIPT_SANDBOXING</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>44</string>
+				<string>51</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.13.1</string>
+				<string>1.17.1</string>
 				<key>SWIFT_EMIT_LOC_STRINGS</key>
 				<string>YES</string>
 				<key>SWIFT_OPTIMIZATION_LEVEL</key>

@@ -46,8 +46,8 @@ def titles(home, extra_homes, *, native_roots=None):
                         continue
         except OSError:
             pass
-    anti = [(origin, home/'.gemini'/folder) for origin,folder in [('app','antigravity'),('cli','antigravity-cli')]] if native_roots is None else [
-        (source, root.parent) for source,root in native_roots if source in ('app','cli')]
+    anti = [(origin, home/'.gemini'/folder) for origin,folder in [('app','antigravity'),('cli','antigravity-cli'),('ide','antigravity-ide')]] if native_roots is None else [
+        (source, root.parent) for source,root in native_roots if source in ('app','cli','ide')]
     for origin, directory in dict.fromkeys(anti):
         read_db(origin, directory/'conversation_summaries.db',
                 'SELECT conversation_id,title FROM conversation_summaries')
@@ -59,7 +59,7 @@ def build(sessions, names, today):
     first = (today - timedelta(days=6)).isoformat()
     for origin, sid, days in sessions:
         if not sid: continue
-        provider = {'codex':'codex', 'app':'anti', 'cli':'anti'}.get(origin)
+        provider = {'codex':'codex', 'app':'anti', 'cli':'anti', 'ide':'anti'}.get(origin)
         if provider is None: continue
         for day, count in days.items():
             if count <= 0: continue

@@ -7,13 +7,65 @@ Mac 自动检查已知的 Agent 数据目录。「数据来源」按使用日期
 | 来源 | 记录与归属 |
 | --- | --- |
 | Codex | 默认读取 `~/.codex`、`CODEX_HOME` 中的会话和归档，以及带精确 Token 数的桌面活动。独立账号目录可以通过「多账号…」添加。 |
-| Anti-Gravity | 默认检查 `~/.gemini/antigravity/brain` 与 `~/.gemini/antigravity-cli/brain`，支持自选 `brain` 目录及统计日报 HTML 或 `latest_stats.json`。通过 Anti-Gravity 调用的 Gemini 模型归在 `anti`。 |
-| Claude Code | 读取 `~/.claude/projects` 或 `CLAUDE_CONFIG_DIR` 下的项目会话 JSONL，包括有独立计量的子会话。自选目录可以指向配置目录、`projects` 或某个项目。助手消息的输入、缓存创建、缓存读取和输出各计一次，来源 ID 为 `claude`。 |
-| Gemini CLI | 从 `~/.gemini/tmp/<项目>/chats` 中的 JSON 或 JSONL 会话读取带有 Token 计数的响应，包括子会话。支持 `GEMINI_CLI_HOME` 和自选的配置或项目目录、`tmp`、`chats`。优先采用记录里的总量，输入中已包括的缓存只计一次。来源 ID 为 `gemini`，独立 Gemini App 的余额也可用该 ID 导入。 |
+| Anti-Gravity | 默认检查 `~/.gemini/antigravity/brain`、`~/.gemini/antigravity-cli/brain` 和 `~/.gemini/antigravity-ide/brain`，支持自选 `brain` 目录及统计日报 HTML 或 `latest_stats.json`。通过 Anti-Gravity 调用的 Gemini 模型归在 `anti`。 |
+| Claude Code | 读取 `~/.claude/projects`、`~/.config/claude/projects` 或自定义 `CLAUDE_CONFIG_DIR`、`XDG_CONFIG_HOME` 下的项目会话 JSONL，包括有独立计量的子会话。可选配置目录、`projects`、单个项目或一份会话 JSONL。助手消息的输入、缓存创建、缓存读取和输出各计一次，来源 ID 为 `claude`。 |
+| Gemini CLI | 从 `~/.gemini/tmp/<项目>/chats` 中的 JSON 或 JSONL 会话读取带有 Token 计数的响应，包括子会话。支持 `GEMINI_CLI_HOME`，也可选择配置目录、项目目录、`tmp`、`chats` 或单份会话文件。优先采用记录里的总量，输入中已包括的缓存只计一次。来源 ID 为 `gemini`，独立 Gemini App 的余额也可用该 ID 导入。 |
 
-Codex 在「多账号…」中管理独立目录。其他来源旁的「数据位置…」可查看检测路径，也可添加本机目录或文件。Cursor 和 Devin 可指定应用数据目录、`User/globalStorage` 或受支持的数据库文件。每个预留来源都可指定标准 JSON 文件，或包含 `<提供方 ID>.json` 的目录。Cursor 还支持官方 CSV。
+Codex 在「多账号…」中管理独立目录。其他来源旁的「数据位置…」可查看检测路径，也可添加本机目录或文件。Cursor 和 Devin 会检查默认配置及 `User/profiles/<配置 ID>/globalStorage` 下的数据库。Devin 也检查 Windsurf 和 Windsurf - Next 的额度缓存。可通过「数据位置…」指定数据库或目录。每个预留来源都可指定标准 JSON 文件，或包含 `<提供方 ID>.json` 的目录。Cursor 还支持官方 CSV。
 
-路径配置仅保存在 Mac 的应用数据目录，文件名为 `source-paths.json`。每个来源 ID 对应一组本机路径，例如 `{"claude":["~/AgentData/Claude/projects"],"gemini":["~/AgentData/Gemini/tmp"]}`。iPhone 接收汇总快照以及各时段会话排行前五的标题、ID 和用量。会话原文、本机路径、账号标识不会出现在分享长报中。
+从环境变量发现且已验证的 CLI 会话目录会在本机记住，之后从 Finder 启动也能继续采集。手选的路径配置保存在 Mac 的应用数据目录，文件名为 `source-paths.json`。每个来源 ID 对应一组本机路径，例如 `{"claude":["~/AgentData/Claude/projects"],"gemini":["~/AgentData/Gemini/tmp"]}`。iPhone 接收汇总快照以及各时段会话排行前五的标题、ID 和用量。会话原文、本机路径、账号标识不会出现在分享长报中。
+
+### 本机开发工具的其他存储位置
+
+| 来源 ID | 默认位置与计量范围 |
+| --- | --- |
+| `opencode` | 默认读取 `~/.local/share/opencode/opencode.db`，支持 `OPENCODE_DB`、`XDG_DATA_HOME` 及手选数据库。兼容旧 `storage/message` 下的消息和步骤、SQLite 的消息及步骤，以及新版用量事件。[OpenCode CLI](https://opencode.ai/docs/cli/) |
+| `kilocode` | 读取现代 Kilo CLI 与 IDE 共用的 `~/.local/share/kilo/kilo.db`，也支持 `KILO_DB` 和 `XDG_DATA_HOME`。旧 Kilo 扩展可读取下述任务文件。旧任务记录与新数据库在同一天均有实测用量时会合计。Kilo 迁移后，若旧记录已经删除且从未被 TokenAtlas 收录，复制到新版的会话文本无法补回旧 Token。[Kilo 会话存储](https://kilo.ai/docs/code-with-ai/agents/session-history) · [官方迁移代码](https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-vscode/src/legacy-migration/sessions/lib/messages.ts) |
+| `cline`、`roocode`、`kilocode` | 在支持的 VS Code 系编辑器中读取 `User/globalStorage/<扩展 ID>/tasks/<任务>/ui_messages.json`，也检查 `User/profiles/<配置 ID>/globalStorage`。可手选任务目录或文件。只汇总有用量的 API 请求，未附模型 ID 的请求列作「未注明模型」。[Roo Code 消息字段](https://github.com/RooCodeInc/Roo-Code/blob/main/packages/types/src/message.ts) |
+| `cline` | Cline CLI、桌面和 SDK 另支持 `~/.cline/data/sessions/<会话>/<会话>.messages.json`。可选择其他位置的会话目录或文件。[Cline 消息格式](https://github.com/cline/cline/blob/main/sdk/packages/core/docs/messages-contract-v1.md) |
+
+### 已保存的用量文件怎么接入
+
+打开对应来源的「数据位置…」会持续读取你选择的文件。「导入用量或额度…」用于一次性保存官方用量报表、Cursor CSV 或标准提供方 JSON。点主窗口右上角的刷新按钮可立即重新读取。以下步骤使用你已有的文件，接入过程无需把 API 密钥交给 TokenAtlas。
+
+| 来源 ID | 文件及步骤 | 日期、用量和覆盖范围 |
+| --- | --- | --- |
+| `deepseek` | 在「数据位置…」选择官方 Chat Completions 或 Responses API 保存的 `.json`、`.jsonl`、`.ndjson`。 | 依据请求 ID、生成时间和 `usage.total_tokens` 计量，适用于带用量的完成响应或流式结果。选中模型 API 的记录才能统计开发者调用。[Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/) · [Responses API](https://api-docs.deepseek.com/api/create-response/) |
+| `hunyuan` | 在「腾讯混元 API → 数据位置…」选择逐请求响应，文件扩展名同上。 | 读取 `Response` 中的 `Id` 或 `RequestId`、`Created` 和 `Usage.TotalTokens`。模型名缺失时仍可记录已计量的总数。[腾讯混元对话 API](https://cloud.tencent.com/document/api/1729/105701) |
+| `codebuddy` | 将 CodeBuddy Code CLI 的 `--output-format stream-json` 输出按 UTC+8 每天保存为一份文件，例如 `YYYY-MM-DD-codebuddy.jsonl`，在「数据位置…」选择文件。 | 读取 `usage_update` 中有用量的模型阶段，按会话、请求、阶段去重。优先用事件提供的时间，否则用文件名声明的日期。避免把跨日历史回放保存为同一天。CLI 导出和 WorkBuddy 桌面积分分开记录。[官方用量事件](https://www.codebuddy.cn/docs/cli/stream-json-turn-usage) |
+| `doubao` | 从火山方舟获取 `GetInferenceUsage` 的 JSON 响应，点「导入用量或额度…」，或在「火山方舟 · 豆包 → 数据位置…」选择文件。建议按天查询并返回 `ModelName`。 | 读取 `Day` 和 `TotalTokens`，也可汇总小时数据。缺少 `ModelName` 时保留未注明模型的用量。重复导入同一天时应选覆盖完整范围的报表。Coding Plan、Agent Plan 的套餐额度有独立查询入口。[查询推理用量](https://docs.volcengine.com/docs/ark/get-inference-usage-api?lang=zh) · [套餐用量查询](https://docs.volcengine.com/docs/ark/usage-and-diagnostics?lang=zh) |
+| `tokenhub` | 从腾讯云获取 `DescribeUsageRankList` JSON。查询参数使用 `Dimension=model`、`MetricType=tokens`、`ShowAll=false`、`Period=86400`，从 UTC+8 零点起查。全部分页可放在同一个 JSON 数组中。点「导入用量或额度…」或在该来源选择文件。 | 按 `Timestamps`、模型 `Key` 与 `Series.TotalToken` 计入对应日期。只按名次给出合计的 CSV 缺少逐日数值。TokenHub 可路由第三方模型，均归属 `tokenhub`。Token Plan 有独立的用量接口。[用量排行接口](https://cloud.tencent.com/document/api/1823/132340) · [平台支持范围](https://cloud.tencent.com/document/product/1823/132280) |
+| `workbuddy` | WorkBuddy 桌面版可在自己的用量页查看积分。若有独立、可核实的用量，可通过提供方 JSON 导入。 | 个人套餐页和企业积分导出均以积分为单位。可将已知余额按「积分」上报，Token 图仅接收明确的 Token 计数。[个人用量](https://www.codebuddy.cn/docs/workbuddy/Usage) · [企业积分导出](https://cloud.tencent.com/document/product/1831/139899) |
+
+开发者 API、团队账单和面向个人的聊天 App 各有自己的数据范围。豆包、元宝、DeepSeek 等消费端若只提供聊天文本或套餐读数，看板没有可核实的逐日 Token。导入云端账号报表前，应核对账号、日期、设备和已统计的客户端；编辑器与模型供应商可能记录同一次请求。
+
+### Devin 官方团队用量
+
+获授权的团队可用 Devin 服务密钥从 Analytics v2 获取 DOLLARS 计费策略下的逐日消费报告。查询设为 `product=agent`、`granularity=daily`、`group_by=user,model_uid`，以 `user_id` 选择对应用户。保存完整响应后运行下面的命令，再通过「导入用量或额度…」选择 `devin.json`。若响应还有下一页，请缩短日期范围，分别保存完整报表。[Devin Analytics v2 与 Token 字段](https://docs.devin.ai/desktop/accounts/api-reference/get-consumption#token-usage)
+
+```sh
+python3 work/src/devin_usage.py --user-id YOUR_DEVIN_UID --output devin.json daily-consumption.json
+```
+
+脚本只读取所选用户明确列出的输入、输出、缓存读取和缓存写入。可传入同一团队的多个完整报表文件，保留所需历史日期。只有 credits、ACU 或金额的行无法提供这些计数。本地周额度依然可以从 Devin 或 Windsurf 的缓存读取。
+
+### GitHub Copilot 逐用户报告
+
+组织或企业管理员可通过 Copilot usage metrics API 下载逐用户的 1 天或 28 天 NDJSON。选择一个 GitHub 登录名，从仓库根目录运行下面的命令，然后在 Mac 的「导入用量或额度…」中选择生成的 `copilot.json`。请将 `YOUR_LOGIN` 和文件名替换为自己的值。[获取报表](https://docs.github.com/en/rest/copilot/copilot-usage-metrics) · [字段与覆盖范围](https://docs.github.com/en/copilot/reference/copilot-usage-metrics/metrics-api-fields)
+
+```sh
+python3 work/src/copilot_usage.py --login YOUR_LOGIN --output copilot.json per-user.ndjson
+```
+
+脚本接受多个报表文件，读取所选账号在可识别的 Copilot 客户端中的输入和输出 Token，排除外部客户端与自带密钥（BYOK）用量。相同用户、相同日期的重复报表只计一次。同日数据相互冲突时，请保留同一统计范围的一份再转换。标准 JSON 采用完整快照，再次转换时应一并传入仍需保留的日期。GitHub 提供的是 **UTC 报表日**，无法从日总量还原到 UTC+8 的每次调用；App 沿用原始日期。
+
+个人付费用户还可以从 GitHub 的账单页下载 **AI usage report**。其中有数据的 `input`、`output`、`cache_read`、`cache_write` 才是模型 Token 字段。个人 AI Credit 金额或请求次数保留原单位。若同一账号、同一日期同时有管理员报表与个人账单，请选一套提交。[个人用量账单](https://docs.github.com/en/copilot/how-tos/manage-and-track-spending/monitor-ai-usage) · [AI usage report 字段](https://docs.github.com/en/billing/reference/billing-reports)
+
+转换个人 AI 用量 CSV 时加上 `--billing`。也可以传入按一个具体日期请求的个人 billing API JSON 响应。转换后的文件同样从「导入用量或额度…」导入。[个人每日 billing API](https://docs.github.com/en/rest/billing/usage#get-billing-ai-credit-usage-report-for-a-user)
+
+```sh
+python3 work/src/copilot_usage.py --billing --login YOUR_LOGIN --output copilot.json ai-usage.csv
+```
 
 ### 最近使用、历史与额度
 
@@ -32,7 +84,7 @@ GPT Work 云端会话若只有更新时间，沿用缺少计量的提示。认�
 
 ## 提供方 JSON
 
-在「数据来源」中导入 JSON，或将完整快照按提供方 ID 命名，原子替换至「打开接口目录」所示文件夹。每次采集时载入。可接入 `codex`、`anti`、`devin`、`cursor`、`deepseek`、`claude`、`gemini`、`openai`、`grok`、`kimi`、`qwen`。对于没有本地计量的产品，可将自己有权访问的官方用量或账单导出，转换为下方 JSON。只有来源明确给出的 Token 数可以填入 `days`。余额、金额、积分和剩余请求次数应保留原单位。
+在「数据来源」中导入 JSON，或将完整快照按提供方 ID 命名，原子替换至「打开接口目录」所示文件夹。每次采集时载入。支持的 ID 有 `codex`、`anti`、`devin`、`cursor`、`claude`、`gemini`、`opencode`、`cline`、`roocode`、`kilocode`、`copilot`、`codebuddy`、`workbuddy`、`deepseek`、`hunyuan`、`tokenhub`、`doubao`、`openai`、`grok`、`kimi`、`qwen`。可将有权访问的官方用量或账单转换为下方 JSON。只有来源明确给出的 Token 数可以填入 `days`。余额、金额、积分和剩余请求次数应保留原单位。
 
 普通输入、缓存读取和输出以来源明确提供的字段统计，其余用量在看板标为「未拆分」。会话排行按已有会话记录计算，标题来自本地标题索引。
 
@@ -44,7 +96,7 @@ GPT Work 云端会话若只有更新时间，沿用缺少计量的提示。认�
 
 以上仅为格式示例。每个独立额度池一个稳定 ID。共享额度池使用一条记录，多个模型独立限额时可分别上报。unit 支持 %、CNY、USD、积分、请求等；有额度上限时提供 limit，有重置时间时提供 expiresAt。没有上限的余额用虚线圆环显示。0 是可显示的测量值。未测量请省略。失效额度自动隐藏，未给失效时间的金额最多显示七天，悬停可看采集时间。
 
-`days` 的日期按 UTC+8，每个日期、模型上报绝对 Token 总数。同一来源的同一天只选一套记录，避免原生用量与导出重叠。Cursor 同日优先采用官方 CSV 或已导入的用量，本地请求可补充其他日期。Codex、Anti-Gravity、Claude Code、Gemini CLI 等来源优先采用原生用量，导入可补充缺少原生记录的日期。提供方 JSON 是完整快照，更新时保留仍需展示的历史日期。不要把订阅积分、金额或上下文窗口大小填入 Token 总数。
+自行生成的 `days` 按 UTC+8 日期上报每个模型的绝对 Token 总数。只有官方逐日汇总而无逐请求时间时，内置转换器保留报表给出的日期。同一来源的同一天只选一套记录，避免原生用量与导出重叠。Cursor 同日优先采用官方 CSV 或已导入的用量，本地请求可补充其他日期。Codex、Anti-Gravity、Claude Code、Gemini CLI 等来源优先采用原生用量，导入可补充缺少原生记录的日期。提供方 JSON 是完整快照，更新时保留仍需展示的历史日期。不要把订阅积分、金额或上下文窗口大小填入 Token 总数。
 
 组件默认从「下载」识别 Cursor 官方 CSV，可在「数据来源」关闭自动导入，或手动导入其他位置的文件。Cursor 官方 CSV 可以直接导入，需要 Date、Model、Total Tokens 三列。支持重叠日期的导出，重复事件自动合并。含有 Cost 美元金额时，在「数据来源」中按日汇总。Cursor 账户导出可能包括其他设备，请按想统计的范围导出。未导入的数据不会被计作零消耗。
 

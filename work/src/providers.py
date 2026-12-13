@@ -11,10 +11,14 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import time
+from ark_usage import ark_days
+from tokenhub_usage import tokenhub_days
 
 UTC8 = dt.timezone(dt.timedelta(hours=8))
-PROVIDERS = ('codex','anti','devin','cursor','deepseek','claude','gemini','openai','grok','kimi','qwen')
+PROVIDERS = ('codex','anti','devin','cursor','deepseek','claude','gemini','openai','grok','kimi','qwen',
+             'workbuddy','codebuddy','hunyuan','tokenhub','doubao','opencode','cline','roocode','kilocode','copilot')
 MAX_COUNT=10**15
+OFFICIAL_REPORTS = {'doubao': ark_days, 'tokenhub': tokenhub_days}
 
 def load(path, fallback):
     try:
@@ -434,6 +438,10 @@ def read_sources(state,home,files,scanner=None,quota_cache=None, *, sources=None
             if not p.is_file() or p.suffix.lower() != '.json':
                 continue
             obj=load(p,None)
+            if provider in OFFICIAL_REPORTS and p != registered:
+                official = OFFICIAL_REPORTS[provider](obj)
+                if official:
+                    obj = {'version':1,'provider':provider,'days':official}
             if not isinstance(obj,dict) or obj.get('version')!=1 or obj.get('provider')!=provider:
                 if p == registered or p.name == provider+'.json':
                     issues.append(provider+' 接口格式无效')
@@ -478,6 +486,10 @@ def read_sources(state,home,files,scanner=None,quota_cache=None, *, sources=None
             days.update(native.get(provider,{}))
         if days:
             extra[provider] = days
+    from atlas_insights import fingerprint
+    marks = {p:{day:fingerprint(p,day,counts) for day,counts in rows.items()
+                if extra.get(p,{}).get(day) is counts}
+             for p,rows in imports.items() if p in extra}
     native_imports = {p:imports[p] for p in ('codex','anti') if p in imports}
     sample_file=state/'quota-observations.json'
     history=load(sample_file,{})
@@ -500,7 +512,7 @@ def read_sources(state,home,files,scanner=None,quota_cache=None, *, sources=None
                 expired[key] = row
     return {'balances':live, 'expiredBalances':list(expired.values()), 'quotaTracks':tracks,
             'extraDays':extra,'sourceMetrics':metrics,'adapterIssues':issues,
-            'nativeDayImports':native_imports,'detectedPaths':detected}
+            'importMarks':marks,'nativeDayImports':native_imports,'detectedPaths':detected}
 
 def install_export(path,state):
     root=state/'providers';root.mkdir(parents=True,exist_ok=True)
@@ -509,6 +521,20 @@ def install_export(path,state):
         return merge_cursor_export(path,state,root)
     else:
         obj=json.loads(path.read_bytes())
+        for provider, parse in OFFICIAL_REPORTS.items():
+            official=parse(obj)
+            if not official:
+                continue
+            dest=root/(provider+'.json')
+            prior=load(dest,{})
+            if not isinstance(prior,dict) or prior.get('version')!=1 or prior.get('provider')!=provider:
+                prior={'version':1,'provider':provider,'days':{}}
+            prior['days']={**import_days(prior.get('days',{})),**official}
+            if import_days(prior['days']) != prior['days']:
+                raise ValueError('逐日数值无效')
+            # Official reports are absolute day totals. Refresh overlapping days in place.
+            atomic_import(dest,prior)
+            return
         if not isinstance(obj,dict) or obj.get('version')!=1 or obj.get('provider') not in PROVIDERS:raise ValueError('接口版本或提供方不匹配')
         provider=obj['provider'];raw=obj.get('balances',[]);rows=obj.get('days',{})
         if not isinstance(raw,list) or any(norm_quota(provider,r) is None for r in raw):raise ValueError('额度字段无效')

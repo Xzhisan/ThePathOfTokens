@@ -70,6 +70,12 @@ struct SelectUsage: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let defaults = UserDefaults.standard
+        if value.hasPrefix("heat-") {
+            if HeatmapRange.allCases.contains(where: { $0.day(fromPageOption: value) != nil }) {
+                defaults.set(value, forKey: "heatmapPage")
+            }
+            return .result()
+        }
         if value.hasPrefix("quota-page-"), let n=Int(value.dropFirst(11)), n>=0 {
             defaults.set(n,forKey:"quotaPage")
             return .result()
@@ -97,6 +103,7 @@ struct SelectUsage: AppIntent {
             let id = String(value.dropFirst(8))
             panel.session = id.isEmpty ? nil : id
         } else if value=="today" {
+            defaults.removeObject(forKey: "heatmapPage")
             panel.setCumulative(false)
             defaults.removeObject(forKey:"selectedDay")
         } else if let agent=PlatformID(rawValue:value) {
@@ -110,6 +117,7 @@ struct SelectUsage: AppIntent {
             panel.session = nil
             defaults.removeObject(forKey:"selectedPlatform")
         } else if let d=Calendar8.iso.date(from:value), Calendar8.key(d)==value {
+            defaults.removeObject(forKey: "heatmapPage")
             panel.setCumulative(false)
             if Calendar8.key(Date())==value {defaults.removeObject(forKey:"selectedDay")}
             else {defaults.set(value,forKey:"selectedDay")}

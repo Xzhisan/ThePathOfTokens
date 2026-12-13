@@ -9,9 +9,9 @@ from session_ranks import session_id
 
 
 def database(home, source, session_id):
-    if not session_id or source not in ('app', 'cli'):
+    if not session_id or source not in ('app', 'cli','ide'):
         return None
-    folder = 'antigravity' if source == 'app' else 'antigravity-cli'
+    folder = {'app':'antigravity','cli':'antigravity-cli','ide':'antigravity-ide'}[source]
     return home / '.gemini' / folder / 'conversations' / (session_id + '.db')
 
 
@@ -101,7 +101,7 @@ def _model(db, index, counts):
     return None
 
 
-def resolve(path, pending, models):
+def resolve(path, pending, models, splits=None):
     """Reclassify already-counted amounts. Keep unresolved steps for a later database commit."""
     remaining = []
     moves = []
@@ -115,9 +115,18 @@ def resolve(path, pending, models):
             if name is None:
                 remaining.append([step, day, fallback, counts])
             elif name != fallback:
-                moves.append((day, fallback, name, sum(counts)))
+                moves.append((day, fallback, name, counts))
     # A failed or interrupted SQLite read must leave every previously counted amount intact.
-    for day, fallback, name, amount in moves:
+    for day, fallback, name, counts in moves:
+        amount = sum(counts)
+        split = (splits or {}).get(day,{})
+        old = split.get(fallback,[])
+        delta = list(counts)+[1]
+        if len(old)==4 and all(old[i] >= x for i,x in enumerate(delta)):
+            dest = split.setdefault(name,[0]*4)
+            for i,x in enumerate(delta):
+                old[i]-=x
+                dest[i]+=x
         bucket = models[day]
         bucket[fallback] -= amount
         if bucket[fallback] == 0:
@@ -128,7 +137,7 @@ def resolve(path, pending, models):
 
 def resolve_pending(index, home, revisit=False):
     waiting = index.execute("""SELECT key,source,path,json_extract(data,'$.modelStamp') FROM files
-                               WHERE source IN ('app','cli') AND json_array_length(data,'$.modelPending') > 0""").fetchall()
+                               WHERE source IN ('app','cli','ide') AND json_array_length(data,'$.modelPending') > 0""").fetchall()
     for key, source, transcript, previous in waiting:
         sid = session_id(key)
         path = database(home, source, sid)
@@ -145,7 +154,7 @@ def resolve_pending(index, home, revisit=False):
         state = json.loads(index.execute('SELECT data FROM files WHERE key=?', (key,)).fetchone()[0])
         if current[0] is not None:
             try:
-                state['modelPending'] = resolve(path, state['modelPending'], state['models'])
+                state['modelPending'] = resolve(path, state['modelPending'], state['models'], state.get('modelParts'))
             except (sqlite3.Error, OSError):
                 # Keep the old stamp so the next collection retries a busy database.
                 continue

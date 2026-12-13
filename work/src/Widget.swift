@@ -9,6 +9,8 @@ struct Entry: TimelineEntry {
     let selectedPlatform:String?
     var usage = UsagePanelState(defaults: .standard)
     var quotaStyle=QuotaStyle.read()
+    var heatRange: HeatmapRange = .year
+    var heatFocus: Date? = nil
 }
 // Each timeline entry archives the entire interactive heatmap. Only enqueue
 // clock dates that can change a displayed quota or its freshness color.
@@ -80,9 +82,11 @@ struct Feed: TimelineProvider {
 
     private func currentEntry() -> Entry {
         let defaults = UserDefaults.standard
+        let range = HeatmapRange.read()
         return Entry(date: Date(), snapshot: Snapshot.read(), quotaPage: defaults.integer(forKey: "quotaPage"),
                      selectedDay: defaults.string(forKey: "selectedDay"), selectedPlatform: defaults.string(forKey: "selectedPlatform"),
-                     usage: UsagePanelState(defaults: defaults), quotaStyle: QuotaStyle.read())
+                     usage: UsagePanelState(defaults: defaults), quotaStyle: QuotaStyle.read(),
+                     heatRange: range, heatFocus: range.day(fromPageOption: defaults.string(forKey: "heatmapPage")))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(currentEntry()) }
@@ -123,7 +127,8 @@ struct Face: View {
         Group {
             if let s=entry.snapshot {
                 Dashboard(snapshot:s,now:entry.date,selected:selected,wide:family == .systemExtraLarge,
-                          agent:platform,quotaPage:entry.quotaPage,quotaStyle:entry.quotaStyle,usage:.constant(entry.usage))
+                          agent:platform,quotaPage:entry.quotaPage,quotaStyle:entry.quotaStyle,
+                          heatRange:entry.heatRange,widgetHeatFocus:entry.heatFocus,usage:.constant(entry.usage))
             } else { Waiting() }
         }.containerBackground(Ink.bg,for:.widget)
          .widgetURL(entry.usage.interactiveURL(day: selected, agent: platform))

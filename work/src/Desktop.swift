@@ -14,6 +14,9 @@ private extension NSScreen {
 
 @MainActor private final class DesktopModel: ObservableObject {
     @Published var snapshot: Snapshot?
+    @Published private(set) var devices = DeviceSyncViewState()
+    private var localSnapshot: Snapshot?
+    private var accountEpoch = 0
     @Published var quotaStyle = QuotaStyle.sectors
     @Published var day: Date?
     @Published var agent: PlatformID?
@@ -22,21 +25,44 @@ private extension NSScreen {
     @Published var floating = UserDefaults.standard.bool(forKey: "alwaysOnTop")
     private var reading = false
     private var readAgain = false
+    func cloudAccountChanged() {
+        accountEpoch += 1
+        devices = DeviceSyncViewState()
+        snapshot = localSnapshot
+        update()
+    }
     func update() {
         if reading { readAgain = true; return }
         reading = true
         Task {
             repeat {
                 readAgain = false
-                let (new, style) = await Task.detached(priority: .userInitiated) {
-                    (Snapshot.read(), QuotaStyle.read())
+                let epoch = accountEpoch
+                let (new, style, devices) = await Task.detached(priority: .userInitiated) {
+                    (Snapshot.panel(), QuotaStyle.read(), await DeviceSync.viewState())
                 }.value
-                if let new, new.updated != snapshot?.updated { snapshot = new }
+                guard epoch == accountEpoch else { continue }
+                let local = new ?? localSnapshot
+                if local?.updated != localSnapshot?.updated || devices != self.devices {
+                    let display = await Task.detached(priority: .userInitiated) {
+                        local.map(devices.project)
+                    }.value
+                    guard epoch == accountEpoch else { continue }
+                    localSnapshot = local
+                    self.devices = devices
+                    snapshot = display
+                }
                 if style != quotaStyle { quotaStyle = style }
                 now = Date()
             } while readAgain
             reading = false
         }
+    }
+    func selectDevice(_ scope: DeviceUsageScope) {
+        do {
+            try DeviceSync.choose(scope, state: devices)
+            update()
+        } catch { NSSound.beep() }
     }
 }
 
@@ -52,8 +78,13 @@ private struct DesktopFace: View {
                 Dashboard(snapshot: s, now: model.now, selected: model.day ?? model.now, wide: true,
                           pick: { model.day = Calendar8.clock.isDate($0,inSameDayAs:model.now) ? nil : $0 }, agent: model.agent, focus: { model.agent = $0 },quotaStyle:model.quotaStyle,refreshQuotas:refreshQuotas,checkingQuotas:model.checkingQuotas,
                           footerAccessory: {
-                              AnyView(SharePosterControls(layout: .card) {
-                                  PosterReport(snapshot: s, selectedDay: Calendar8.key(model.day ?? model.now))
+                              AnyView(HStack(spacing: 6) {
+                                  DeviceScopeMenu(state: model.devices, select: model.selectDevice) {
+                                      if let url = URL(string: "tokenatlas://devices") { NSWorkspace.shared.open(url) }
+                                  }
+                                  SharePosterControls(layout: .card) {
+                                      PosterReport(snapshot: s, selectedDay: Calendar8.key(model.day ?? model.now))
+                                  }
                               })
                           }, usage:$usage)
             } else { Waiting() }
@@ -64,6 +95,8 @@ private struct DesktopFace: View {
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.12)))
         .preferredColorScheme(.dark)
         .onReceive(DistributedNotificationCenter.default().publisher(for:QuotaStyle.changed).receive(on:RunLoop.main)){_ in model.update()}
+        .onReceive(DistributedNotificationCenter.default().publisher(for: DeviceSync.changed).receive(on: RunLoop.main)) { _ in model.update() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange).receive(on: RunLoop.main)) { _ in model.cloudAccountChanged() }
         .contextMenu {
             Button("立即刷新额度", action: refreshQuotas)
             Button("回到今天") { model.day = nil; model.agent = nil; usage.setCumulative(false) }

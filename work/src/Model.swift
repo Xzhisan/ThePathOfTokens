@@ -5,7 +5,7 @@ enum TokenAtlasIdentity {
     static let base = Bundle.main.object(forInfoDictionaryKey: "TokenAtlasBundlePrefix") as? String
         ?? ProcessInfo.processInfo.environment["TOKENATLAS_BUNDLE_PREFIX"]
         ?? "org.example.TokenAtlas"
-    static let widgetKind = base + ".dailyUsage"
+    static let widgetKind = Bundle.main.object(forInfoDictionaryKey: "TokenAtlasWidgetKind") as? String ?? base + ".dailyUsage"
 }
 
 enum Calendar8 {
@@ -34,6 +34,67 @@ enum Calendar8 {
     }
     static func weekStart(_ date: Date) -> Date { day(date, -((clock.component(.weekday, from: date)+5)%7)) }
 }
+enum HeatmapRange: Int, Codable, CaseIterable {
+    case halfYear = 26, year = 52, twoYears = 104
+
+    var title: String {
+        switch self {
+        case .halfYear: return "近半年"
+        case .year: return "近一年"
+        case .twoYears: return "近两年"
+        }
+    }
+
+    static var file: URL { Snapshot.base.appendingPathComponent("heatmap-range.json") }
+
+    static func read(at url: URL = file) -> Self {
+        guard let data = try? Data(contentsOf: url),
+              let range = try? JSONDecoder().decode(Self.self, from: data) else { return .year }
+        return range
+    }
+
+    func write(to url: URL = Self.file) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(self).write(to: url, options: .atomic)
+    }
+
+    func pageOption(for day: String) -> String { "heat-\(rawValue)-\(day)" }
+
+    func day(fromPageOption option: String?) -> Date? {
+        let prefix = "heat-\(rawValue)-"
+        guard let option, option.hasPrefix(prefix) else { return nil }
+        let key = String(option.dropFirst(prefix.count))
+        guard Calendar8.validDay(key, through: "9999-12-31") else { return nil }
+        return Calendar8.iso.date(from: key)
+    }
+}
+
+/// Columns start on Monday and are numbered from the oldest week. Only visible
+/// weeks get hit targets; changing the range never shrinks them to 104 tiny cells.
+struct HeatmapViewport {
+    let weeksPerPage: Int, pageCount: Int, page: Int
+
+    init(range: HeatmapRange, plotWidth: CGFloat, focusIndex: Int?) {
+        let capacity = plotWidth >= 520 ? 52 : plotWidth >= 260 ? 26 : 13
+        weeksPerPage = min(range.rawValue, capacity)
+        pageCount = range.rawValue / weeksPerPage
+        if let focusIndex, (0..<(range.rawValue * 7)).contains(focusIndex) {
+            page = focusIndex / (weeksPerPage * 7)
+        } else {
+            page = pageCount - 1
+        }
+    }
+
+    var startWeek: Int { page * weeksPerPage }
+    var dayOffset: Int { startWeek * 7 }
+    var days: Range<Int> { dayOffset..<(dayOffset + weeksPerPage * 7) }
+
+    func dayIndex(onPage next: Int, todayIndex: Int) -> Int? {
+        guard (0..<pageCount).contains(next) else { return nil }
+        return min((next + 1) * weeksPerPage * 7 - 1, todayIndex)
+    }
+}
+
 // A snapshot is replaced as a unit by the collector. Keep its display projections in
 // memory only; different dates and WidgetKit timeline entries can share the same input.
 final class SnapshotProjections {
@@ -98,6 +159,8 @@ struct UsageBar {
 final class UsageChart {
     let first: Date
     let dates: [Date], keys: [String], heatTotals: [Int64], rarities: [UsageRarity]
+    let relative: Bool, metric: AtlasMetric
+    let goldIndices: [Int]
     let monthLabels: [Int: String]
     let bars: [UsageBar], peak: Int64
     let todayIndex: Int
@@ -114,7 +177,13 @@ final class UsageChart {
         self.keys = keys
         let totals = keys.enumerated().map { i, key in i <= currentIndex ? snapshot.total(on: key) : 0 }
         heatTotals = totals
-        rarities = totals.map(UsageRarity.forTokens)
+        goldIndices = snapshot.metric == .all ? totals.indices.filter { GoldDay.qualifies(totals[$0]) } : []
+        relative = snapshot.relative || snapshot.metric == .events
+        metric = snapshot.metric
+        if relative {
+            let reference = snapshot.recordedDays.filter { $0 < Calendar8.key(today) }.map { snapshot.total(on:$0) }.filter { $0>0 }.sorted()
+            rarities = totals.map { UsageRarity.relative($0, reference: reference) }
+        } else { rarities = totals.map(UsageRarity.forTokens) }
 
         var months: [Int: String] = [:], last = -4
         for week in 0..<weeks {
@@ -242,11 +311,19 @@ struct Snapshot: Codable {
     var quotaTracks: [String:[QuotaTrack]]? = nil
     var expiredBalances: [Balance]? = nil { didSet { projections = SnapshotProjections() } }
     var sessionRanks: SessionRanks? = nil
+    var workDays: [String:Int64]? = nil
+    var importMarks: [String:[String:String]]? = nil
+    var damagedRows: [String:Int]? = nil
+    var meterTimes: [String:Double]? = nil
+    var projectedScope = false
+    var metric = AtlasMetric.all
+    var relative = false
     var projections = SnapshotProjections()
 
     private enum CodingKeys: String, CodingKey {
         case updated, reportAt, remaining, issues, codexAvailable, antiLive, antiAvailable
         case leaderboardRank, leaderboardDay, adapterIssues, sourceDiscovery, sourceMetrics, lastActivityDays, balances, extraDays, models, days
+        case workDays, importMarks, damagedRows, meterTimes
         case tokenParts, quotaTracks, expiredBalances, sessionRanks, codexUnmeteredActivity, workActivityWithoutTokens
     }
 
@@ -379,6 +456,19 @@ struct Snapshot: Codable {
         return URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support").appendingPathComponent(TokenAtlasIdentity.base)
     }()
     private static let reader = SnapshotReader()
+    private static let panelReader = SnapshotReader()
+    static func panel() -> Self? {
+        let url = base.appendingPathComponent("panel.json")
+        let summary = base.appendingPathComponent("summary.json")
+        if let stamp = try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate,
+           let full = try? summary.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate,
+           stamp >= full, let quick = panelReader.read(url) { return quick }
+        return read()
+    }
+    var detailSnapshot: Self {
+        guard !projectedScope, sessionRanks == nil, let full = Snapshot.read(), full.updated == updated else { return self }
+        return full
+    }
     static func read(_ file: URL? = nil) -> Self? {
         reader.read(file ?? base.appendingPathComponent("summary.json"))
     }
@@ -481,7 +571,9 @@ enum Ink {
     static let warm = levels[4]
 }
 
-enum PlatformID:String,Codable,CaseIterable,Identifiable { case codex,anti,devin,cursor,deepseek,claude,gemini,openai,grok,kimi,qwen
+enum PlatformID:String,Codable,CaseIterable,Identifiable {
+    case codex, anti, devin, cursor, deepseek, claude, gemini, openai, grok, kimi, qwen
+    case workbuddy, codebuddy, hunyuan, tokenhub, doubao, opencode, cline, roocode, kilocode, copilot
     var id: String { rawValue }
     var tint:Color {
         switch self {
@@ -496,10 +588,55 @@ enum PlatformID:String,Codable,CaseIterable,Identifiable { case codex,anti,devin
         case .grok: return Color(red:0.80,green:0.82,blue:0.90)
         case .kimi: return Ink.warm
         case .qwen: return Color(red:0.63,green:0.58,blue:0.94)
+        case .workbuddy: return Color(red: 0.45, green: 0.77, blue: 0.93)
+        case .codebuddy: return Color(red: 0.57, green: 0.64, blue: 0.97)
+        case .hunyuan: return Color(red: 0.29, green: 0.70, blue: 0.96)
+        case .tokenhub: return Color(red: 0.24, green: 0.68, blue: 0.87)
+        case .doubao: return Color(red: 0.39, green: 0.81, blue: 0.65)
+        case .opencode: return Color(red: 0.90, green: 0.76, blue: 0.64)
+        case .cline: return Color(red: 0.50, green: 0.82, blue: 0.93)
+        case .roocode: return Color(red: 0.93, green: 0.67, blue: 0.49)
+        case .kilocode: return Color(red: 0.99, green: 0.84, blue: 0.43)
+        case .copilot: return Color(red: 0.75, green: 0.87, blue: 0.99)
         }
     }
-    var name:String {switch self {case .codex:return "Codex";case .anti:return "Anti-Gravity";case .gemini:return "Gemini";case .deepseek:return "DeepSeek";case .openai:return "OpenAI API";default:return rawValue.capitalized}}
+    var name: String {
+        switch self {
+        case .anti: return "Anti-Gravity"
+        case .deepseek: return "DeepSeek"
+        case .openai: return "OpenAI API"
+        case .workbuddy: return "WorkBuddy"
+        case .codebuddy: return "CodeBuddy Code"
+        case .hunyuan: return "腾讯混元 API"
+        case .tokenhub: return "腾讯云 TokenHub"
+        case .doubao: return "火山方舟 · 豆包"
+        case .opencode: return "OpenCode"
+        case .roocode: return "Roo Code"
+        case .kilocode: return "Kilo Code"
+        case .copilot: return "GitHub Copilot"
+        default: return rawValue.capitalized
+        }
+    }
+    var fallbackMark: String? {
+        switch self {
+        case .opencode, .cline, .roocode, .kilocode, .codebuddy: return "terminal"
+        case .workbuddy, .copilot: return "sparkles"
+        case .hunyuan, .tokenhub, .doubao: return "cloud"
+        default: return nil
+        }
+    }
     var index:Int {self == .codex ? 0 : 1}
+}
+
+struct SourceMark: View {
+    let provider: String
+    var body: some View {
+        if let symbol = PlatformID(rawValue: provider)?.fallbackMark {
+            Image(systemName: symbol).resizable().scaledToFit().padding(2)
+        } else {
+            Image("mark-" + provider).resizable().interpolation(.high).scaledToFit()
+        }
+    }
 }
 struct ModelAmount: Identifiable {
     let id:String, value:Int64
@@ -545,4 +682,74 @@ func percent(_ n:Int64,_ all:Int64)->String {
     let p=Double(n)*100/Double(all)
     if p>0 && p<0.1 {return "<0.1%"}
     return String(format:"%.1f%%",p)
+}
+
+enum AtlasMetric: String, CaseIterable, Identifiable, Sendable {
+    case all = "全部 Token", fresh = "非缓存输入＋输出", output = "仅输出", cache = "缓存读取", events = "计量次数"
+    var id: Self { self }
+    var unit: String { self == .events ? "次" : "Token" }
+    func count(_ parts: [Int64]) -> Int64 {
+        guard parts.count >= 3, parts.allSatisfy({ $0 >= 0 && $0 <= 100_000_000_000_000_000 }) else { return 0 }
+        switch self {
+        case .fresh: return parts[0]+parts[2]
+        case .output: return parts[2]
+        case .cache: return parts[1]
+        case .events: return parts.count > 3 ? parts[3] : 0
+        case .all: return parts[0]+parts[1]+parts[2]
+        }
+    }
+}
+
+struct AtlasIndex: Decodable, Sendable {
+    struct Project: Decodable, Sendable {
+        let name: String, days: [String:Int64], models: [String:Int64]
+    }
+    let updated: Double
+    let hours: [String:[Int64]]
+    let projects: [String:Project]
+    let models: [String:[String:[String:[Int64]]]]
+    static func read(for stamp: Double, at base: URL = Snapshot.base) -> Self? {
+        guard let bytes = try? Data(contentsOf:base.appendingPathComponent("insights.json")),
+              let ledger = try? JSONDecoder().decode(Self.self,from:bytes), ledger.updated == stamp else { return nil }
+        return ledger
+    }
+}
+
+extension Snapshot {
+    func applying(_ lens: AtlasMetric, relative: Bool, index: AtlasIndex?) -> Snapshot {
+        if lens == .all {
+            var view = self
+            if view.relative != relative { view.projections = SnapshotProjections(); view.relative = relative }
+            return view
+        }
+        var values = [String:[Int64]](), names = [String:[[String:Int64]]]()
+        var extra = [String:[String:[String:Int64]]]()
+        for key in recordedDays {
+            for p in PlatformID.allCases {
+                let id = p.rawValue
+                let metered = amount(p,on:key)
+                guard metered>0 else { continue }
+                var modelCounts = [String:Int64]()
+                if !projectedScope, index?.updated == updated, let rows = index?.models[key]?[id] {
+                    for (model,parts) in rows {
+                        let n = lens.count(parts)
+                        if n>0 { modelCounts[model] = n }
+                    }
+                }
+                let classified = modelCounts.values.reduce(0,+)
+                let split = tokenParts?[key]?[id] ?? []
+                let total = lens == .events ? classified : min(metered,lens.count(split))
+                guard total>0 else { continue }
+                if classified > total { modelCounts = ["unknown":total] }
+                else if total>classified { modelCounts["unknown",default:0] += total-classified }
+                if p == .codex || p == .anti {
+                    values[key,default:[0,0]][p.index] = total
+                    names[key,default:[[:],[:]]][p.index] = modelCounts
+                } else { extra[id,default:[:]][key] = modelCounts }
+            }
+        }
+        return Snapshot(updated:updated,reportAt:nil,remaining:remaining,issues:issues,codexAvailable:codexAvailable,
+                        antiLive:antiLive,antiAvailable:antiAvailable,leaderboardRank:nil,leaderboardDay:nil,
+                        balances:nil,extraDays:extra,models:names,days:values,projectedScope:true,metric:lens,relative:relative)
+    }
 }

@@ -162,7 +162,10 @@ def observation(provider, row, session):
 def roots_for(home, custom, provider):
     home = Path(home)
     if provider == 'claude':
-        roots = [home/'.claude/projects']
+        roots = [home/'.claude/projects',home/'.config/claude/projects']
+        xdg = os.environ.get('XDG_CONFIG_HOME')
+        if xdg and Path(xdg).is_absolute():
+            roots.append(Path(xdg)/'claude/projects')
         configured = os.environ.get('CLAUDE_CONFIG_DIR')
         if configured:
             roots.append(Path(configured).expanduser()/'projects')
@@ -195,12 +198,16 @@ def discover(home, custom, issues):
     files, evidence = {}, {}
     for provider in PROVIDERS:
         for root in roots_for(home, custom, provider):
-            if not root.is_dir():
-                continue
-            found = False
             def unreadable(_error):
                 issues.add(LABEL[provider] + ' · 部分会话目录暂时无法读取')
-            for folder, directories, names in os.walk(root, onerror=unreadable):
+            if root.is_file():
+                listing = [(root.parent, [], [root.name])]
+            elif root.is_dir():
+                listing = os.walk(root,onerror=unreadable)
+            else:
+                continue
+            found = False
+            for folder, directories, names in listing:
                 directories[:] = [d for d in directories if d not in SKIP and not d.startswith('.')]
                 for name in names:
                     if provider == 'claude':
@@ -317,6 +324,8 @@ def update_file(db, key, provider, path, stamp, old, today):
         else:
             content = json.load(stream)
             messages = content.get('messages') if isinstance(content, dict) else None
+            if isinstance(content, dict) and content.get('version') == 1 and content.get('provider') == provider:
+                messages = []  # Normalized full-day export; the provider adapter owns its totals.
             if not isinstance(messages, list):
                 raise ValueError('unrecognized session')
             session = digest(identifier(content.get('sessionId')) or path.stem).hex()

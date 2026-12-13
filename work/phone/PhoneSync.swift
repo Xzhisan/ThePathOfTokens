@@ -43,9 +43,11 @@ struct PhoneDay: Codable, Sendable {
     let day: String, level: Int, sources: [PhoneSource]
 
     // Older Mac snapshots stored a relative level. Reclassify their measured counts too.
-    var rarity: UsageRarity {
-        UsageRarity.forTokens(sources.reduce(Int64(0)) { $0 + $1.tokens })
-    }
+    var dailyTotal: Int64 { sources.reduce(Int64(0)) { $0 + $1.tokens } }
+    var rarity: UsageRarity { UsageRarity.forTokens(dailyTotal) }
+    var isGold: Bool { GoldDay.qualifies(dailyTotal) }
+    var radiant: Bool { dailyTotal >= GoldDay.radiant }
+    var dayLevelName: String { radiant ? "流光金边" : isGold ? "金色光晕" : rarity.name }
 }
 struct PhoneSnapshot: Codable, Sendable {
     let updated: Double, lifetime: Int64, quotaStyle: String
@@ -55,6 +57,11 @@ struct PhoneSnapshot: Codable, Sendable {
     var historicalQuotas: [PhoneQuota]? = nil
     var fullHistory: Bool? = nil
     var unmeteredDays: [String]? = nil
+    var highlights: [String:AtlasHighlights]? = nil
+    var events: [String:Int64]? = nil
+    var coverageWarnings: Int? = nil
+    var hourly: [String:[Int64]]? = nil
+    var workDays: [String:Int64]? = nil
     func mix(scope: String, provider: String?) -> TokenMix {
         let selected = scope == "all" ? days : scope.isEmpty ? Array(days.suffix(7)) : days.filter { $0.day == scope }
         var result = TokenMix()
@@ -487,16 +494,6 @@ enum PhoneSync {
     static func cached() -> PhoneSnapshot? { memory.get() }
 
     // Only personalized installations carry this read-only archive inside the signed bundle.
-    private static let bundledSeed: PhoneArchive? = {
-        #if os(iOS)
-        guard let file = Bundle.main.url(forResource: "InitialAgentUsage", withExtension: "snapshots"),
-              let bytes = try? Data(contentsOf: file, options: .mappedIfSafe) else { return nil }
-        return try? PhoneArchive.decode(bytes)
-        #else
-        return nil
-        #endif
-    }()
-
     static func cachedSnapshot(at file: URL?, seed: PhoneArchive?) throws -> PhoneSnapshot {
         let local = file.flatMap { url in
             (try? Data(contentsOf: url, options: .mappedIfSafe)).flatMap { try? PhoneArchive.decode($0) }
@@ -509,7 +506,7 @@ enum PhoneSync {
 
     static func cachedAsync() async -> PhoneSnapshot? {
         let latest = try? await PhoneBoundedIO.run(on: cacheQueue, timeout: 2) { context -> PhoneSnapshot in
-            let current = try cachedSnapshot(at: localRoot?.appendingPathComponent(filename), seed: bundledSeed)
+            let current = try cachedSnapshot(at: localRoot?.appendingPathComponent(filename), seed: nil)
             try context.check()
             memory.remember(current)
             return current
@@ -664,7 +661,7 @@ enum PhoneSync {
                     let active = try bookmarkFile()
                     guard (try? Data(contentsOf: active)) == selection else { throw CancellationError() }
                 }
-                let candidates = received.archive.versions + (bundledSeed?.versions ?? [])
+                let candidates = received.archive.versions
                 let next = try mergeContents(candidates, into: file, interval: 0, repairLocalCache: true, context: context)
                 try context.check()
                 memory.remember(next)
@@ -685,11 +682,7 @@ enum PhoneSync {
 
 #if os(macOS)
 extension PhoneSnapshot {
-    init(source: Snapshot, style: QuotaStyle, tiers: [Int: AccountTier] = AccountTiers.read(),
-         order: QuotaOrder = QuotaOrder.read()) {
-        let date = Date(timeIntervalSince1970: source.updated)
-        let recent = (-27...0).map { Calendar8.key(Calendar8.day(date, $0)) }
-        let dates = Set(recent).union(source.recordedDays).sorted().compactMap { Calendar8.iso.date(from:$0) }
+    static func dayRows(_ source: Snapshot, dates: [Date]) -> [PhoneDay] {
         let totals = dates.map(source.total)
         var days = [PhoneDay]()
         for (day, total) in zip(dates, totals) {
@@ -711,6 +704,15 @@ extension PhoneSnapshot {
             let level = UsageRarity.forTokens(total).legacyLevel
             days.append(PhoneDay(day: Calendar8.key(day), level: level, sources: sources))
         }
+        return days
+    }
+
+    init(source: Snapshot, style: QuotaStyle, tiers: [Int: AccountTier] = AccountTiers.read(),
+         order: QuotaOrder = QuotaOrder.read()) {
+        let date = Date(timeIntervalSince1970: source.updated)
+        let recent = (-27...0).map { Calendar8.key(Calendar8.day(date, $0)) }
+        let dates = Set(recent).union(source.recordedDays).sorted().compactMap { Calendar8.iso.date(from:$0) }
+        let days = Self.dayRows(source, dates: dates)
         func export(_ live: Balance) -> PhoneQuota {
             let accounts = (live.accounts ?? []).map {
                 PhoneAccount(slot: $0.slot, value: $0.value, observed: $0.observed, reset: $0.reset,
@@ -729,7 +731,18 @@ extension PhoneSnapshot {
         self.init(updated: source.updated, lifetime: source.lifetime, quotaStyle: style.rawValue, quotas: quotas,
                   days: days, leaderboardRank: source.leaderboardRank, leaderboardDay: source.leaderboardDay,
                   sessionRanks:source.sessionRanks,historicalQuotas:(source.expiredBalances ?? []).map(export),
-                  fullHistory:source.remaining == 0,unmeteredDays:gaps.isEmpty ? nil : gaps.sorted())
+                  fullHistory:source.remaining == 0,unmeteredDays:gaps.isEmpty ? nil : gaps.sorted(),
+                  hourly:source.projectedScope ? nil : AtlasIndex.read(for:source.updated)?.hours,
+                  workDays:source.workDays)
+        #if ATLAS_LAB
+        if !source.projectedScope, let atlas = AtlasIndex.read(for:source.updated) {
+            highlights = atlas.highlights()
+            events = atlas.models.mapValues { bySource in
+                bySource.values.flatMap { $0.values }.reduce(Int64(0)) { $0+($1.count == 4 ? $1[3] : 0) }
+            }
+        }
+        coverageWarnings = source.coverageIssues.count + source.relevantAdapterIssues.count
+        #endif
     }
 }
 

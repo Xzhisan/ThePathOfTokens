@@ -102,7 +102,7 @@ struct CompanionActions {
                 if let cached = await actions.cached(), cached.updated > (data?.updated ?? 0) {
                     data = cached
                     #if DEBUG
-                    print("[AgentUsage] displayed source=local-or-seed updated=\(Int(cached.updated)) total=\(cached.lifetime)")
+                    print("[AgentUsage] displayed source=local-cache updated=\(Int(cached.updated)) total=\(cached.lifetime)")
                     #endif
                 }
                 loadingCache = false
@@ -353,6 +353,7 @@ private final class PhoneCloudWatcher: @unchecked Sendable {
 
 private struct PhoneCompanionView: View {
     @ObservedObject var state: CompanionState
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var statusTitle: String {
         if state.automatic { return state.cloudRead ? "已读取 iCloud 快照" : "iCloud 自动同步" }
@@ -377,14 +378,80 @@ private struct PhoneCompanionView: View {
         }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
     }
 
+    private func openUsage(day: String, tab: String) {
+        state.day = day
+        state.provider = nil
+        state.detailTab = tab
+        state.present(.models)
+    }
+
+    private func metric(_ title: String, count: Int64?, primary: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.subheadline.weight(primary ? .semibold : .medium))
+                .foregroundStyle(primary ? PhoneInk.mint : PhoneInk.secondary)
+            Text(count.map(PhoneFormat.tokens) ?? "—")
+                .font(.system(primary ? .largeTitle : .title2, design: .rounded).weight(primary ? .bold : .semibold))
+                .monospacedDigit()
+                .foregroundStyle(count == nil ? PhoneInk.secondary : PhoneInk.text)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            if count == nil {
+                Text("待 Mac 更新").font(.caption).foregroundStyle(PhoneInk.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(count.map { title + " " + $0.formatted() } ?? title + "，待 Mac 更新")
+    }
+
+    private func overview(_ data: PhoneSnapshot, now: Date) -> some View {
+        let today = PhoneFormat.dayKey(now)
+        let total = data.tokenTotal(on: today)
+        let vertical = dynamicTypeSize.isAccessibilitySize
+        let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return VStack(alignment: .leading, spacing: 12) {
+            layout {
+                Button { openUsage(day: today, tab: "parts") } label: {
+                    metric("今日 Token", count: total, primary: true)
+                }
+                .disabled(total == nil)
+                .accessibilityIdentifier("snapshot.today")
+                Divider().overlay(PhoneInk.track)
+                    .frame(width: vertical ? nil : 1, height: vertical ? 1 : 54)
+                Button { openUsage(day: "all", tab: "parts") } label: {
+                    metric("累计 Token", count: data.lifetime, primary: false)
+                }
+                .accessibilityIdentifier("snapshot.total")
+            }
+            if !data.days.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("近 14 日用量").font(.caption).foregroundStyle(PhoneInk.secondary)
+                    PhoneActivity(days: data.days, animated: true)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 if let data = state.data {
                     Section {
-                        Button { state.day="all"; state.provider=nil; state.detailTab="parts"; state.present(.models) } label: {
-                            LabeledContent("累计 Token", value: PhoneFormat.tokens(data.lifetime))
-                        }.accessibilityLabel("累计 \(data.lifetime) Token")
+                        TimelineView(.periodic(from: .now, by: 60)) { clock in
+                            overview(data, now: clock.date)
+                        }
+                        .listRowBackground(PhoneInk.background)
+                    } header: { Text("用量总览") }
+
+                    Section {
+                        NavigationLink { PhoneAwardGallery(data: data) } label: {
+                            row("成就奖章", systemImage: "medal.fill")
+                        }
+                        NavigationLink { PhoneInsights(data:data) } label: {
+                            row("用量洞察与时段分布",systemImage:"waveform.path.ecg")
+                        }
                         SharePosterControls(layout: .phone) { PosterReport(snapshot: data) }
                         LabeledContent("Mac 快照时间") {
                             Text(Date(timeIntervalSince1970: data.updated), format: .dateTime.year().month().day().hour().minute())
@@ -392,8 +459,11 @@ private struct PhoneCompanionView: View {
                         }.accessibilityIdentifier("snapshot.timestamp")
                         Button { state.present(.quotas) } label: { row("各账号剩余额度", systemImage: "gauge.with.dots.needle.50percent") }
                         DisclosureGroup("每日用量分级") { UsageRarityLegend() }
-                        Button { state.provider = nil; state.day = ""; state.detailTab="sources"; state.present(.models) } label: { row("来源与模型占比", systemImage: "chart.pie") }
-                        Button { state.provider=nil; state.day=PhoneFormat.dayKey(Date()); state.detailTab="parts"; state.present(.models) } label: { row("Token 构成与会话排行",systemImage:"chart.bar") }
+                        Button { openUsage(day: "", tab: "sources") } label: { row("来源与模型占比", systemImage: "chart.pie") }
+                        Button {
+                            let today = PhoneFormat.dayKey(Date())
+                            openUsage(day: data.tokenTotal(on: today) == nil ? "" : today, tab: "parts")
+                        } label: { row("Token 构成与会话排行",systemImage:"chart.bar") }
                     } header: { Text("最新 Mac 快照") }
                 }
                 Section {
@@ -764,3 +834,81 @@ private struct PhoneDashboardScene: View {
     }
 }
 #endif
+
+private struct PhoneInsights: View {
+    let data: PhoneSnapshot
+    @State private var metric = 0
+    @State private var relative = false
+    @State private var chosen: String?
+    private let labels = ["全部","非缓存＋输出","输出","缓存","计量次数"]
+    private func quantity(_ day: PhoneDay) -> Int64 {
+        if metric == 4 { return data.events?[day.day] ?? 0 }
+        return day.sources.reduce(Int64(0)) { current,row in
+            if metric == 0 { return current+row.tokens }
+            guard let p = row.parts, p.count==3 else { return current }
+            return current+(metric==1 ? p[0]+p[2] : metric==2 ? p[2] : p[1])
+        }
+    }
+    private var calendar: some View {
+        let last = PhoneFormat.dayKey(Date(timeIntervalSince1970:data.updated))
+        let reference = data.days.filter { $0.day<last }.map(quantity).filter { $0>0 }.sorted()
+        let recent = Array(data.days.suffix(28))
+        let selection = chosen ?? recent.last?.day ?? last
+        let selected = recent.first { $0.day == selection }
+        let n = selected.map(quantity) ?? 0
+        return Section {
+            Picker("统计口径",selection:$metric) {
+                ForEach(labels.indices,id:\.self) { i in Text(labels[i]).tag(i) }
+            }
+            Toggle("个人相对强度",isOn:metric==4 ? .constant(true) : $relative).disabled(metric==4)
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:6),count:7),spacing:6) {
+                ForEach(recent,id:\.day) { d in
+                    let value = quantity(d)
+                    let level = relative || metric==4 ? UsageRarity.relative(value,reference:reference) : .forTokens(value)
+                    Button { chosen=d.day } label: {
+                        Text(String(d.day.suffix(2))).font(.caption.monospacedDigit())
+                            .foregroundStyle(d.isGold ? Color.black : level.dateInk).frame(maxWidth:.infinity,minHeight:32)
+                            .background {
+                                if d.isGold { GoldDayMark(radius: 7, radiant: d.radiant, selected: d.day == selection) }
+                                else { RoundedRectangle(cornerRadius: 7).fill(level.color) }
+                            }
+                            .overlay(RoundedRectangle(cornerRadius:7).stroke(Color.primary.opacity(d.day==selection ? 1 : 0),lineWidth:1.5))
+                    }.buttonStyle(.plain).accessibilityLabel(d.day+" "+value.formatted()+(d.isGold ? "，"+d.dayLevelName : ""))
+                }
+            }
+            LabeledContent(selection,value:PhoneFormat.tokens(n)+(metric==4 ? " 次" : " Token"))
+            if let work=data.workDays?[selection],work>0 {
+                LabeledContent("已含本机 Work",value:PhoneFormat.tokens(work)+" Token")
+            }
+            if selected != nil {
+                let history = data.days.filter { $0.day<selection }.suffix(14).map(quantity)
+                if let base=UsageBaseline(current:n,previous:history) {
+                    LabeledContent("相对前 14 天活跃日中位数",value:String(format:"%.1f ×",base.multiple))
+                }
+            }
+            SharePosterControls(layout:.phone) { PosterReport(snapshot:data,selectedDay:selection) }
+        } header: { Text("近 28 天 · UTC+8") }
+          footer: { Text("仅统计有明细的记录。计量次数按有消耗的计量事件计算，使用个人色阶。分享图以全部 Token 为准。") }
+    }
+
+    var body: some View {
+        List {
+            calendar
+            Section("历史时段分布") {
+                ActivityMap(grid:ActivityGrid(data.hourly ?? [:]),all:data.lifetime)
+            }
+            Section("历史用量") {
+                if let h=data.highlights?["all"] {
+                    if h.leadProject>0 { LabeledContent("首位项目占比",value:PhoneFormat.share(h.leadProject,of:data.lifetime)) }
+                    if h.priced>0 {
+                        LabeledContent("API 等值估算",value:String(format:"US$ %.2f",h.usd))
+                        Text("按 Mac 自填单价，覆盖 "+PhoneFormat.share(h.priced,of:data.lifetime)+"，不代表实际支出。").font(.caption)
+                    }
+                }
+                LabeledContent("来源提示",value:data.coverageWarnings.map { "\($0) 项" } ?? "等待新版 Mac 同步")
+                Text("项目名称和文件位置保留在 Mac。各账号续航预测可在额度历史中查看。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }.navigationTitle("用量洞察")
+    }
+}

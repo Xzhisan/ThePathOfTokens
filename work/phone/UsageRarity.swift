@@ -65,6 +65,7 @@ enum UsageRarity: Int, CaseIterable, Identifiable, Sendable {
         }
         if self == .none { return "0" }
         if self == .below { return "1 至不足" + quantity(Self.poor.minimumTokens) }
+        if self == .mythic { return "10亿 至不足15亿" }
         guard let next = Self(rawValue: rawValue + 1) else { return quantity(minimumTokens) + "及以上" }
         return quantity(minimumTokens) + " 至不足" + quantity(next.minimumTokens)
     }
@@ -74,6 +75,14 @@ enum UsageRarity: Int, CaseIterable, Identifiable, Sendable {
 
 struct UsageRarityLegend: View {
     var body: some View {
+        ForEach([false, true], id: \.self) { radiant in
+            HStack {
+                GoldDayMark(radius: 2, radiant: radiant, animated: false).frame(width: 14, height: 9)
+                Text(radiant ? "流光金边" : "金色光晕")
+                Spacer()
+                Text(radiant ? "20 亿及以上" : "15 亿至不足 20 亿")
+            }.accessibilityElement(children: .combine)
+        }
         ForEach(UsageRarity.allCases) { tier in
             HStack {
                 RoundedRectangle(cornerRadius: 2)
@@ -84,5 +93,95 @@ struct UsageRarityLegend: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+extension UsageRarity {
+    // Sorted positive observations from completed days. Equal values always share a tier.
+    static func relative(_ value: Int64, reference: [Int64]) -> Self {
+        guard value > 0 else { return .none }
+        guard !reference.isEmpty else { return .rare }
+        let lower = reference.partitioningIndexForAtlas { $0 >= value }
+        let upper = reference.partitioningIndexForAtlas { $0 > value }
+        let bucket = min(6, (lower + upper) * 7 / (2 * reference.count))
+        return positive[bucket]
+    }
+}
+private extension Array where Element == Int64 {
+    func partitioningIndexForAtlas(_ predicate: (Int64)->Bool) -> Int {
+        var a = 0, b = count
+        while a < b {
+            let m = a + (b-a)/2
+            if predicate(self[m]) { b = m } else { a = m+1 }
+        }
+        return a
+    }
+}
+
+/// Gold is an overlay on the seven levels. Its thresholds always use the full day.
+enum GoldDay {
+    static let minimum: Int64 = 1_500_000_000
+    static let radiant: Int64 = 2_000_000_000
+    static let label = "全日满 15 亿亮金，满 20 亿加流光金边"
+    static func qualifies(_ total: Int64) -> Bool { total >= minimum }
+    // Full-value, fully saturated sRGB at both gold thresholds. Only the
+    // outer glow and moving specular light blend with their surroundings.
+    static func tileRGB(radiant: Bool) -> UInt32 { radiant ? 0xFFE600 : 0xFFD700 }
+    static func tileColor(radiant: Bool) -> Color {
+        let rgb = tileRGB(radiant: radiant)
+        return Color(.sRGB, red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
+                     blue: Double(rgb & 255) / 255, opacity: 1)
+    }
+    static let amber = Color(red: 1, green: 0.73, blue: 0.19)
+    static let light = Color(red: 1, green: 0.94, blue: 0.66)
+}
+
+/// Only the brightest tiles run a timeline. Neither the calendar canvas nor
+/// the panel has to redraw for each frame. WidgetKit uses the static finish.
+struct GoldDayMark: View {
+    let radius: CGFloat
+    var radiant = false
+    var animated = true
+    var selected = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder var body: some View {
+        if radiant && animated && !reduceMotion {
+            TimelineView(.animation(minimumInterval: 1.0/24)) { tick in
+                let t = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
+                finish(phase: t)
+            }.allowsHitTesting(false).accessibilityHidden(true)
+        } else {
+            finish(phase: nil).allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+
+    func finish(phase: Double?) -> some View {
+        let tile = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let pulse = phase.map { (1 - cos(2 * Double.pi * $0)) / 2 } ?? 0.65
+        let gold = GoldDay.tileColor(radiant: radiant)
+        return ZStack {
+            tile.fill(gold)
+            if radiant {
+                GeometryReader { area in
+                    let span = area.size.width
+                    let height = area.size.height
+                    let x = phase.map { (1 - cos(Double.pi * min(1, $0 * 1.6))) / 2 } ?? 0.55
+                    LinearGradient(colors: [.clear, .white.opacity(0.38), .white, .white.opacity(0.38), .clear],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(width: span * 0.62, height: max(span, height) * 1.9)
+                        .rotationEffect(.degrees(24))
+                        .position(x: span * (2.2 * x - 0.6), y: height / 2)
+                }.clipShape(tile)
+                tile.strokeBorder(LinearGradient(colors: [.white, gold, .white, GoldDay.light],
+                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.35)
+                tile.strokeBorder(.white.opacity(0.22 + pulse * 0.68), lineWidth: 0.85)
+            }
+            if selected {
+                tile.strokeBorder(.white, lineWidth: 1.1)
+                tile.stroke(.black.opacity(0.78), lineWidth: 0.65).padding(-0.45)
+            }
+        }
+        .shadow(color: gold, radius: radiant ? 1.9 + pulse * 0.9 : 1.55)
     }
 }

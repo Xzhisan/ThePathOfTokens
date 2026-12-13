@@ -129,7 +129,7 @@ struct PosterOverview: Equatable, Sendable {
     }
 }
 
-struct PosterSourceInput {
+struct PosterSourceInput: Sendable {
     let provider: String
     let total: Int64
     let models: [PosterItem]
@@ -162,9 +162,63 @@ private enum PosterCalendar {
     }
 }
 
-/// Counts exported by the poster. Session titles, account identifiers, paths, quotas
-/// and raw event payloads never enter this value.
+enum ReportSpan: String, CaseIterable, Identifiable {
+    case month = "所选月报", lastMonth = "上月月报", year = "所选年报", lastYear = "上一年年报"
+    var id: Self { self }
+}
+
+/// Only sanitized model and source names and numeric aggregates are retained.
 struct PosterReport: Sendable {
+    private var entries: [String:[PosterSourceInput]] = [:]
+    private var gaps: Set<String> = []
+    var spanTitle: String?
+    var highlights: [String:AtlasHighlights] = [:]
+    var badge: AtlasHighlights { highlights["all"] ?? AtlasHighlights() }
+    var recordBreaks: Int {
+        var best: Int64 = 0, n = 0
+        for d in days where d.tokens>best {
+            if best>0 { n+=1 }
+            best=d.tokens
+        }
+        return n
+    }
+    func period(_ selection: ReportSpan) -> PosterReport? {
+        let c = PosterCalendar.clock
+        let annual = selection == .year || selection == .lastYear
+        let previous = selection == .lastMonth || selection == .lastYear
+        let component: Calendar.Component = annual ? .year : .month
+        guard let cutoff = PosterCalendar.date(asOfDay),
+              let cursor = PosterCalendar.date(previous ? asOfDay : selectedDay),
+              let focus = c.date(byAdding:component,value:previous ? -1 : 0,to:cursor),
+              let interval = c.dateInterval(of:component,for:focus) else { return nil }
+        let end = min(cutoff,interval.end.addingTimeInterval(-86400))
+        let prefix = String(PosterCalendar.key(focus).prefix(annual ? 4 : 7))
+        let selected = entries.filter { $0.key.hasPrefix(prefix) && $0.key<=PosterCalendar.key(end) }
+        let total = selected.values.flatMap{$0}.reduce(Int64(0)) { $0+$1.total }
+        guard total>0 else { return nil }
+        var page = PosterReport(updated:end.timeIntervalSince1970,lifetime:total,records:selected,
+                       fullHistory:historyComplete,unmeteredDays:gaps.filter { $0.hasPrefix(prefix) })
+        page.spanTitle = prefix + (annual ? " 年度报告" : " 月度报告")
+        page.highlights["all"] = highlights[prefix]
+        return page
+    }
+    var modelJourney: String {
+        let active = days.filter { $0.tokens>0 }
+        guard active.count>=2 else { return "等待更多活跃日" }
+        let span = min(7,active.count/2)
+        func leader(_ subset:ArraySlice<PosterDay>) -> String {
+            var sums = [String:Int64]()
+            for d in subset {
+                for row in entries[d.day] ?? [] {
+                    for m in row.models where m.label != "未注明模型" {
+                        sums[m.label,default:0] += m.tokens
+                    }
+                }
+            }
+            return sums.sorted { $0.value == $1.value ? $0.key<$1.key : $0.value>$1.value }.first?.key ?? "未标注"
+        }
+        return leader(active.prefix(span)) + "   →   " + leader(active.suffix(span))
+    }
     let asOfDay, selectedDay: String
     let firstDay: String?
     let historyComplete, selectedAvailable, weekComparisonAvailable: Bool
@@ -175,7 +229,7 @@ struct PosterReport: Sendable {
     let models, sources, selectedModels, selectedSources, tokenParts: [PosterItem]
     let overview: PosterOverview
 
-    private static let providerNames = ["codex":"Codex", "anti":"Anti-Gravity", "devin":"Devin",
+    private static let providerNames = ["workbuddy":"WorkBuddy","codebuddy":"CodeBuddy","hunyuan":"腾讯混元","doubao":"豆包","tokenhub":"TokenHub","copilot":"GitHub Copilot","opencode":"OpenCode","cline":"Cline","roocode":"Roo Code","kilocode":"Kilo Code","codex":"Codex", "anti":"Anti-Gravity", "devin":"Devin",
         "cursor":"Cursor", "deepseek":"DeepSeek", "claude":"Claude", "gemini":"Gemini",
         "openai":"OpenAI API", "grok":"Grok", "kimi":"Kimi", "qwen":"Qwen"]
     private static let publicFamilies: Set<String> = [
@@ -191,7 +245,7 @@ struct PosterReport: Sendable {
         "reasoner", "image", "embedding", "s", "t"
     ]
 
-    private static func publicModel(_ label: String) -> String {
+    static func publicModel(_ label: String) -> String {
         // Imported adapters may supply a custom deployment or a fine-tuning ID.
         // Share recognized public model names. Aggregate unrecognized aliases.
         guard label.utf8.count <= 80 else { return "未注明模型" }
@@ -229,6 +283,7 @@ struct PosterReport: Sendable {
         self.asOfDay = today
         let selected = selection.flatMap { PosterCalendar.date($0).map(PosterCalendar.key) } ?? today
         self.selectedDay = selected
+        gaps = unmeteredDays
         let keys = records.keys.filter { $0 <= today && PosterCalendar.date($0) != nil }.sorted()
         var totals = [String:Int64](), allModels = [String:Int64](), allSources = [String:Int64]()
         var dayModels = [String:Int64](), daySources = [String:Int64]()
@@ -251,6 +306,9 @@ struct PosterReport: Sendable {
                     remainder -= item.tokens
                 }
                 if remainder > 0 { counts["未注明模型", default: 0] += remainder }
+                let safeProvider = Self.providerNames[src.provider] == nil ? "unknown" : src.provider
+                entries[key,default:[]].append(PosterSourceInput(provider:safeProvider,total:src.total,
+                    models:Self.ranking(counts),parts:src.parts))
                 for (name, amount) in counts {
                     allModels[name, default: 0] += amount
                     if Self.isSpecificModel(name) { knownModels[key, default:[:]][name, default:0] += amount }
@@ -330,6 +388,11 @@ extension PosterReport {
         let gaps = Set((snapshot.codexUnmeteredActivity ?? [:]).keys).union((snapshot.workActivityWithoutTokens ?? [:]).keys)
         self.init(updated:snapshot.updated, lifetime:snapshot.lifetime, records:records,
                   fullHistory:snapshot.remaining == 0, unmeteredDays:gaps, selectedDay:selectedDay)
+        #if ATLAS_LAB
+        if !snapshot.projectedScope, let stats=AtlasIndex.read(for:snapshot.updated) {
+            highlights = stats.highlights()
+        }
+        #endif
     }
 }
 #endif
@@ -347,6 +410,7 @@ extension PosterReport {
         self.init(updated:snapshot.updated, lifetime:snapshot.lifetime, records:records,
                   fullHistory:snapshot.fullHistory == true, unmeteredDays:Set(snapshot.unmeteredDays ?? []),
                   selectedDay:selectedDay)
+        highlights = snapshot.highlights ?? [:]
     }
 }
 #endif

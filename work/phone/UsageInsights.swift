@@ -11,11 +11,22 @@ struct UsageSession: Codable, Sendable, Identifiable {
         switch provider {
         case "anti":
             if origin == "cli" { return "Anti-Gravity CLI" }
+            if origin == "ide" { return "Anti-Gravity IDE" }
             return origin == "app" ? "Anti-Gravity App" : "Anti-Gravity"
         case "claude": return origin == "claude" || origin == "claude-code" ? "Claude Code" : "Claude"
         case "gemini": return origin == "gemini" || origin == "gemini-cli" ? "Gemini CLI" : "Gemini"
         case "deepseek": return "DeepSeek"
         case "openai": return "OpenAI API"
+        case "workbuddy": return "WorkBuddy"
+        case "codebuddy": return "CodeBuddy Code"
+        case "hunyuan": return "腾讯混元 API"
+        case "tokenhub": return "腾讯云 TokenHub"
+        case "doubao": return "火山方舟 · 豆包"
+        case "opencode": return "OpenCode"
+        case "cline": return "Cline"
+        case "roocode": return "Roo Code"
+        case "kilocode": return "Kilo Code"
+        case "copilot": return "GitHub Copilot"
         case "codex", "cursor", "devin", "grok", "kimi", "qwen": return provider.capitalized
         default: return "其他来源"
         }
@@ -219,6 +230,13 @@ struct QuotaHistoryView: View {
                         Text(last.reset! > maxTime ? left + "后重置" : left).monospacedDigit()
                     }
                 }.font(.subheadline)
+                if let outlook = QuotaOutlook(track,now:now) {
+                    Text(outlook.caption).font(.caption.weight(.medium))
+                        .foregroundStyle(outlook.atRisk ? Color.orange : Color.mint)
+                    Text("根据同一重置周期内最近 6 小时的有效采样估算").font(.caption2).foregroundStyle(.secondary)
+                } else {
+                    Text("同一重置周期内样本不足或已过期，暂不预测").font(.caption).foregroundStyle(.secondary)
+                }
                 Picker("历史范围", selection: $days) {
                     Text("24 小时").tag(1); Text("7 天").tag(7); Text("全部").tag(0)
                 }.pickerStyle(.segmented)
@@ -243,4 +261,138 @@ struct QuotaHistoryView: View {
             } else { Text("等待首个额度样本") }
         }.font(.caption).frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+// Predictions never span different reset windows, upward refills or long gaps.
+struct QuotaOutlook {
+    let hours: Double, untilReset: Double
+    var atRisk: Bool { hours < untilReset }
+    var caption: String {
+        if hours == 0 { return "额度已用完" }
+        let time = hours < 1 ? "\(max(1,Int(hours*60))) 分钟" : String(format:"%.1f 小时",hours)
+        return atRisk ? "预计还可用 \(time) · 可能提前耗尽" : "按近期速度可用到重置"
+    }
+    init?(_ track: QuotaTrack, now: Date) {
+        let t = now.timeIntervalSince1970
+        guard let last = track.points.last, let reset = last.reset, reset > t,
+              last.at <= t+60, t-last.at <= 5400, last.value >= 0, last.value <= 100 else { return nil }
+        untilReset = (reset-t)/3600
+        if last.value == 0 { hours = 0; return }
+        var first = last, n = 1
+        for p in track.points.dropLast().reversed() {
+            guard p.daily != true, let end = p.reset, abs(end-reset) < 90, p.at<first.at,
+                  first.at-p.at <= 7200, last.at-p.at <= 21600, p.value>=first.value, p.value<=100 else { break }
+            first = p
+            n += 1
+        }
+        let span = last.at-first.at, consumed = first.value-last.value
+        guard n>=3, span>=1800, consumed>=1 else { return nil }
+        hours = max(0,(last.value*span/consumed - max(0,t-last.at))/3600)
+        if hours == 0 { return nil }
+    }
+}
+
+struct ActivityGrid {
+    let rows: [[Int64]]
+    let total, night, weekend, peak: Int64
+    let busiest: Int
+    init(_ data: [String:[Int64]]) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT:28800)!
+        var sums = Array(repeating:Int64(0),count:24)
+        var grid = Array(repeating:sums,count:7)
+        for (key, values) in data where values.count == 24 {
+            let fields = key.split(separator:"-").compactMap { Int($0) }
+            guard fields.count == 3, let day = calendar.date(from:DateComponents(year:fields[0],month:fields[1],day:fields[2])) else { continue }
+            let weekday = (calendar.component(.weekday,from:day)+5)%7
+            for hour in 0..<24 where values[hour] > 0 {
+                grid[weekday][hour] += values[hour]
+                sums[hour] += values[hour]
+            }
+        }
+        rows = grid
+        peak = grid.flatMap{$0}.max() ?? 0
+        total = sums.reduce(0,+)
+        night = sums.prefix(6).reduce(0,+)
+        weekend = grid.suffix(2).flatMap{$0}.reduce(0,+)
+        busiest = sums.firstIndex(of:sums.max() ?? 0) ?? 0
+    }
+}
+
+struct ActivityMap: View {
+    let grid: ActivityGrid
+    let all: Int64
+    @State private var hovered: String?
+    private let labels = ["一","二","三","四","五","六","日"]
+    private func percent(_ n: Int64,_ base: Int64) -> String {
+        base == 0 ? "—" : String(format:"%.1f%%",Double(n)*100/Double(base))
+    }
+    var body: some View {
+        VStack(alignment:.leading, spacing:10) {
+            if grid.total == 0 {
+                Text("等待带时间戳的用量记录").foregroundStyle(.secondary)
+            } else {
+                Text("高峰 \(grid.busiest) 时    ·    凌晨 0–6 时 \(percent(grid.night,grid.total))    ·    周末 \(percent(grid.weekend,grid.total))")
+                    .font(.subheadline.weight(.semibold)).minimumScaleFactor(0.72)
+                HStack(spacing:6) {
+                    VStack(spacing:0) {
+                        ForEach(labels,id:\.self) { label in Text(label).frame(height:21) }
+                        Color.clear.frame(height:16)
+                    }
+                    GeometryReader { geo in
+                        let cell = geo.size.width/24
+                        Canvas { ctx,_ in
+                            for d in 0..<7 {
+                                for h in 0..<24 {
+                                    let a = Double(grid.rows[d][h])/Double(max(1,grid.peak))
+                                    let r = CGRect(x:CGFloat(h)*cell,y:CGFloat(d*21),width:max(1,cell-2),height:18)
+                                    let tint:Color = a > 0 ? .mint.opacity(0.14+0.82*sqrt(a)) : .gray.opacity(0.12)
+                                    ctx.fill(Path(roundedRect:r,cornerRadius:3),with:.color(tint))
+                                }
+                            }
+                            for h in stride(from:0,to:24,by:3) {
+                                ctx.draw(Text(String(format:"%02d",h)).font(.caption2),at:CGPoint(x:cell*CGFloat(h)+5,y:155))
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance:0).onChanged { update($0.location,cell) })
+                        #if os(macOS)
+                        .onContinuousHover { phase in
+                            if case let .active(p) = phase { update(p,cell) } else { hovered=nil }
+                        }
+                        #endif
+                    }
+                }.frame(height:163).font(.caption)
+                Text(hovered ?? "UTC+8 · 覆盖总量的 \(percent(grid.total,all)) · 仅纳入有时间戳的记录")
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+    }
+    private func update(_ p: CGPoint, _ cell:CGFloat) {
+        guard cell>0, p.x>=0, p.y>=0, p.x<24*cell, p.y<147 else { hovered = nil; return }
+        let h=Int(p.x/cell), d=Int(p.y/21)
+        hovered = "周\(labels[d])  \(h):00 – \(h+1):00    \(grid.rows[d][h].formatted()) Token"
+    }
+}
+
+struct UsageBaseline {
+    let median: Double
+    let multiple: Double
+    let samples: Int
+    init?(current: Int64, previous: [Int64]) {
+        let sorted = previous.filter { $0>0 }.sorted()
+        guard sorted.count>=7, current>0 else { return nil }
+        samples = sorted.count
+        median = (Double(sorted[(samples-1)/2])+Double(sorted[samples/2]))/2
+        multiple = Double(current)/median
+    }
+}
+
+
+struct AtlasHighlights: Codable, Sendable {
+    var leadProject: Int64 = 0
+    var priced: Int64 = 0
+    var usd = 0.0
+    var late: Int64 = 0
+    var timed: Int64 = 0
 }

@@ -232,7 +232,7 @@ struct UsagePanel: View {
             TokenMixView(mix: snapshot.tokenMix(day: state.cumulative ? nil : day, provider: agent),
                          format: compact, compact: true)
         case .sessions:
-            let rows = UsageSession.top(snapshot.sessionRanks?[datesKey], provider: agent?.rawValue)
+            let rows = UsageSession.top(snapshot.detailSnapshot.sessionRanks?[datesKey], provider: agent?.rawValue)
             if let selected = rows.first(where: { $0.identity == state.session }) {
                 sessionDetail(selected)
             } else {

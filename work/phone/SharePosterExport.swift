@@ -57,6 +57,7 @@ enum PosterButtonLayout { case toolbar, card, phone }
     @State private var completion = ""
     @State private var error = ""
     @State private var showingError = false
+    @State private var retrySpan: ReportSpan?
     @State private var retryKinds = [PosterKind]()
     @State private var files = [PosterPNG]()
     @State private var showFiles = false
@@ -94,6 +95,14 @@ enum PosterButtonLayout { case toolbar, card, phone }
             Menu {
                 Button("将完整长报存到文件…") { start([.overview], toPhotos: false) }
                 Divider()
+                Menu("月报与年报") {
+                    ForEach(ReportSpan.allCases) { period in
+                        Menu(period.rawValue) {
+                            Button("存入相册") { start([.overview],toPhotos:true,period:period) }
+                            Button("存到文件…") { start([.overview],toPhotos:false,period:period) }
+                        }
+                    }
+                }
                 Menu("单项图存入相册") { singleActions(toPhotos: true) }
                 Menu("单项图存到文件…") { singleActions(toPhotos: false) }
             } label: {
@@ -123,7 +132,7 @@ enum PosterButtonLayout { case toolbar, card, phone }
         }
         .alert("海报保存失败", isPresented: $showingError) {
             if !retryKinds.isEmpty {
-                Button("存到文件…") { start(retryKinds, toPhotos: false) }
+                Button("存到文件…") { start(retryKinds, toPhotos: false,period:retrySpan) }
             }
             Button("关闭", role: .cancel) { }
         } message: { Text(error) }
@@ -139,14 +148,22 @@ enum PosterButtonLayout { case toolbar, card, phone }
         }
     }
 
-    private func start(_ kinds: [PosterKind], toPhotos: Bool) {
+    private func start(_ kinds: [PosterKind], toPhotos: Bool, period:ReportSpan? = nil) {
         guard !busy, !kinds.isEmpty else { return }
         busy = true
         clearStatus?.cancel()
         completion = ""
         progress = toPhotos ? "准备保存" : "正在生成"
         retryKinds = toPhotos ? kinds : []
-        let input = report()
+        retrySpan = period
+        let source = report()
+        let input: PosterReport
+        if let period {
+            guard let page = source.period(period) else {
+                busy=false; progress=""; retryKinds=[]; error="这个时段还没有已记录的 Token。"; showingError=true; return
+            }
+            input = page
+        } else { input = source }
         Task {
             do {
                 if toPhotos { try await LocalPosterLibrary.requestAddAccess() }
@@ -157,7 +174,7 @@ enum PosterButtonLayout { case toolbar, card, phone }
                         autoreleasepool { SharePosterRenderer.png(report: input, kind: kind) }
                     }).value else { throw PosterExportError.render(kind.title) }
                     let day = kind == .daily || kind == .dailyModels ? input.selectedDay : input.asOfDay
-                    let name = "TokenAtlas-" + day + "-" + kind.title + ".png"
+                    let name = "TokenAtlas-" + day + "-" + (input.spanTitle ?? kind.title) + ".png"
                     rendered.append(PosterPNG(name: name, data: data))
                 }
                 if toPhotos {

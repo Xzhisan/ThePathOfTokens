@@ -64,6 +64,7 @@ enum Service {
         if localOnly { arguments.append("--local-only") }
         if wait { arguments.append("--wait") }
         guard (try? run(URL(fileURLWithPath:"/usr/bin/python3"),arguments)) == 0 else { return false }
+        if let snapshot = Snapshot.panel() { try? AwardBook.refresh(snapshot) }
         notifyWidget(force: forceQuotas)
         if !localOnly, let snapshot = Snapshot.read() { PhoneDeliveryStatus.publish(snapshot, force: forcePhone) }
         return true
@@ -72,6 +73,7 @@ enum Service {
         // A concurrent foreground or hourly collection may already have published this minute.
         if let snapshot = Snapshot.read(), snapshot.remaining == 0,
            (0..<45).contains(Date().timeIntervalSince1970 - snapshot.updated) {
+            try? AwardBook.refresh(snapshot)
             notifyWidget()
             return true
         }
@@ -131,6 +133,10 @@ enum Service {
 }
 @MainActor final class Store: ObservableObject {
     @Published var data: Snapshot?
+    @Published private(set) var devices = DeviceSyncViewState()
+    @Published var deviceError: String?
+    private var localData: Snapshot?
+    private var accountEpoch = 0
     @Published var quotaStyle = QuotaStyle.sectors
     @Published var busy=false
     @Published var hourly:Bool?
@@ -175,16 +181,33 @@ enum Service {
     private var checkInitialAge = false
     private var reading = false
     private var readAgain = false
+    func cloudAccountChanged() {
+        accountEpoch += 1
+        devices = DeviceSyncViewState()
+        data = localData
+        read()
+    }
     func read() {
         if reading { readAgain = true; return }
         reading = true
         Task {
             repeat {
                 readAgain = false
-                let (new, style, phone) = await Task.detached(priority: .userInitiated) {
-                    (Snapshot.read(), QuotaStyle.read(), PhoneDeliveryStatus.read())
+                let epoch = accountEpoch
+                let (new, style, phone, devices) = await Task.detached(priority: .userInitiated) {
+                    (Snapshot.panel(), QuotaStyle.read(), PhoneDeliveryStatus.read(), await DeviceSync.viewState())
                 }.value
-                if let new, new.updated != data?.updated { data = new }
+                guard epoch == accountEpoch else { continue }
+                let snapshot = new ?? localData
+                if snapshot?.updated != localData?.updated || devices != self.devices {
+                    let display = await Task.detached(priority: .userInitiated) {
+                        snapshot.map(devices.project)
+                    }.value
+                    guard epoch == accountEpoch else { continue }
+                    localData = snapshot
+                    self.devices = devices
+                    data = display
+                }
                 if style != quotaStyle { quotaStyle = style }
                 if phonePublished != phone?.published { phonePublished = phone?.published }
                 if nativePublished != phone?.nativePublished { nativePublished = phone?.nativePublished }
@@ -199,6 +222,13 @@ enum Service {
             reading = false
         }
     }
+    func selectDevice(_ scope: DeviceUsageScope) {
+        do {
+            try DeviceSync.choose(scope, state: devices)
+            deviceError = nil
+            read()
+        } catch { deviceError = error.localizedDescription }
+    }
     @Published private(set) var checkingQuotas = false
     private var pendingQuotaRefresh = false
     private var pendingPhoneRefresh = false
@@ -212,6 +242,7 @@ enum Service {
         busy=true
         Task.detached(priority:.utility) {
             let ok=Service.collect(forcePhone: forcePhone, forceQuotas: forceQuotas)
+            if ok { _ = try? await DeviceSync.sync(Snapshot.read()) }
             await MainActor.run {
                 self.busy=false; self.error = !ok; self.read()
                 if self.pendingQuotaRefresh || self.pendingPhoneRefresh {
@@ -232,6 +263,7 @@ enum Service {
 }
 struct MainWindow: View {
     @State private var quotaLink: URL?
+    @State private var showDevices = false
     @State private var usage = UsagePanelState()
     @StateObject private var store=Store()
     @Environment(\.openSettings) private var openSettings
@@ -252,6 +284,7 @@ struct MainWindow: View {
                     }
                 }
                 SettingsLink { Label("数据来源", systemImage: "gearshape") }.help("查看已发现的 Agent，设置数据位置或导入用量")
+                DeviceScopeMenu(state: store.devices, select: store.selectDevice) { showDevices = true }
                 Button("排行榜"){store.showBoard=true}.sheet(isPresented:$store.showBoard){Leaderboard{store.refresh()}}
                 Button {store.read();store.showPhone.toggle()} label:{Image(systemName:"iphone")}
                     .accessibilityLabel("iPhone 同步").help("iPhone 小组件同步").popover(isPresented:$store.showPhone) {
@@ -308,11 +341,15 @@ struct MainWindow: View {
                 VStack(spacing:12) { ProgressView();Text("正在读取本机会话记录…");Text("首次建立历史索引需要几分钟。").foregroundStyle(.secondary) }.frame(maxWidth:.infinity,maxHeight:.infinity)
             }
             if store.error { Text("本次采集失败，可点右上角刷新重试。").foregroundStyle(Ink.warm).font(.caption) }
+            if let issue = store.deviceError { Text(issue).foregroundStyle(Ink.warm).font(.caption) }
         }.padding(18).frame(minWidth:690,minHeight:425).preferredColorScheme(.dark)
             .onAppear {store.start()}
             .onReceive(minute){_ in store.refresh()}
             .onReceive(DistributedNotificationCenter.default().publisher(for:QuotaStyle.changed).receive(on:RunLoop.main)){_ in store.read()}
+            .onReceive(DistributedNotificationCenter.default().publisher(for: DeviceSync.changed).receive(on: RunLoop.main)) { _ in store.read() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange).receive(on: RunLoop.main)) { _ in store.cloudAccountChanged() }
             .onReceive(poll){_ in store.read()}
+            .sheet(isPresented: $showDevices) { DeviceSyncSettings(state: store.devices, reload: store.read) }
             .sheet(isPresented:Binding(get:{quotaLink != nil},set:{if !$0 {quotaLink=nil}})) {
                 if let link=quotaLink, let snapshot=store.data {
                     let query=URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems ?? []
@@ -320,7 +357,7 @@ struct MainWindow: View {
                         Button("完成"){quotaLink=nil}.keyboardShortcut(.cancelAction)
                         if link.host == "quota-history", let id=query.first(where:{$0.name=="id"})?.value,
                            let row=((snapshot.balances ?? [])+(snapshot.expiredBalances ?? [])).first(where:{$0.id==id}) {
-                            QuotaHistoryView(title:row.displayTitle,tracks:snapshot.quotaTracks?[id] ?? [],primary:row.primaryWindow).frame(width:320)
+                            QuotaHistoryView(title:row.displayTitle,tracks:snapshot.detailSnapshot.quotaTracks?[id] ?? [],primary:row.primaryWindow).frame(width:320)
 
                         }
                     }.padding()
@@ -345,6 +382,7 @@ struct MainWindow: View {
                 if url.host=="quota-history" {store.read();quotaLink=url;NSApp.activate(ignoringOtherApps:true);return}
                 if url.host=="quota-refresh" {store.refresh(forceQuotas:true);return}
                 if url.host=="settings" {NSApp.activate(ignoringOtherApps:true);openSettings();return}
+                if url.host == "devices" { store.read(); showDevices = true; NSApp.activate(ignoringOtherApps: true); return }
                 if url.host=="leaderboard" {store.showBoard=true}
                 usage.setCumulative(false)
                 store.chosen = url.host=="day" ? Calendar8.iso.date(from:url.lastPathComponent) : nil
@@ -377,6 +415,14 @@ struct HostApp:App {
             RunLoop.current.run(until: Date().addingTimeInterval(0.8))
         } else if quota || sync || hourly {
             guard Service.collect(forcePhone:sync,forceQuotas:quota,wait:hourly) else {exit(1)}
+            if hourly {
+                let finished = DispatchSemaphore(value: 0)
+                Task.detached(priority: .utility) {
+                    _ = try? await DeviceSync.sync(Snapshot.read())
+                    finished.signal()
+                }
+                _ = finished.wait(timeout: .now() + 14)
+            }
             RunLoop.current.run(until:Date().addingTimeInterval(0.8))
         } else { HostApp.main() }
     }

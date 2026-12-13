@@ -25,11 +25,13 @@ struct SourceShare: Identifiable {
     let dayTotal: Int64
     let start: Double, end: Double
     let models: [ModelAmount]
+    var unit: String = "Token"
+    var includedWork: Int64 = 0
 
     var dayShare: String { percent(amount, dayTotal) }
 
     func countLabel(_ count: Int64) -> String {
-        count.formatted() + " Token (" + percent(count, dayTotal) + ")"
+        count.formatted() + " " + unit + " (" + percent(count, dayTotal) + ")"
     }
 
     var help: String {
@@ -53,7 +55,8 @@ struct ShareData {
             let start = Double(used) / Double(total)
             used += amount
             return SourceShare(id: source, amount: amount, dayTotal: total,
-                               start: start, end: Double(used) / Double(total), models: models)
+                               start: start, end: Double(used) / Double(total), models: models, unit:snapshot.metric.unit,
+                               includedWork:source == .codex ? (snapshot.workDays?[Calendar8.key(day)] ?? 0) : 0)
         }
     }
 
@@ -375,7 +378,7 @@ private func inspectionLayout(around anchor: CGRect, in size: CGSize, source: So
                                                         attributes: [.font: font])
         return height + max(19, ceil(name.height) + 2)
     }
-    let desired = max(54, 50 + rowsHeight)
+    let desired = max(54, 50 + rowsHeight + (source.includedWork > 0 ? 20 : 0))
     let maximum = max(1, size.height - 2 * margin)
     let left = anchor.minX - gap - width
     let right = anchor.maxX + gap
@@ -409,6 +412,10 @@ private struct ShareInspectorCard: View {
                     Button(action: tip.close) { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).accessibilityLabel("关闭模型明细")
                 }
+            }
+            if source.includedWork > 0 {
+                Text("含本机 Work  " + source.countLabel(source.includedWork))
+                    .font(.caption).foregroundStyle(Color.mint).lineLimit(1).minimumScaleFactor(0.75)
             }
             Divider()
             if scrolls {

@@ -3,7 +3,12 @@ import sys
 sys.dont_write_bytecode = True
 import providers
 import discovery
+import atlas_insights
 import local_usage
+import api_response_usage
+import workbuddy_usage
+import opencode_usage
+import vscode_agent_usage
 import community
 import live_quota
 import session_ranks
@@ -29,7 +34,8 @@ HOME = Path.home()
 DEFAULT_STATE = HOME / 'Library/Application Support' / os.environ.get('TOKENATLAS_BUNDLE_PREFIX', 'org.example.TokenAtlas')
 REPORT_DIR = HOME / '.gemini/antigravity/scratch/antigravity-token-stats'
 ROOTS = [('codex', HOME / '.codex/sessions'), ('codex', HOME / '.codex/archived_sessions'),
-         ('app', HOME / '.gemini/antigravity/brain'), ('cli', HOME / '.gemini/antigravity-cli/brain')]
+         ('app', HOME / '.gemini/antigravity/brain'), ('cli', HOME / '.gemini/antigravity-cli/brain'),
+         ('ide', HOME / '.gemini/antigravity-ide/brain')]
 
 def parsed(s):
     return dt.datetime.fromisoformat(s.replace('Z', '+00:00')).astimezone(ZONE)
@@ -99,6 +105,7 @@ def add_parts(state, day, values, amount):
 def codex(path, offset, state, scan, *, on_meter=None):
     # Child forks may start with inherited cumulative usage. Bill the first fresh event's last usage.
     last = state.get('last')
+    pending = state.get('pendingIncrements',0)
     previous_parts = state.get('lastParts')
     days = state.setdefault('days', {})
     born = dt.datetime.strptime(path.name[8:27], '%Y-%m-%dT%H-%M-%S').replace(tzinfo=ZONE)
@@ -109,52 +116,64 @@ def codex(path, offset, state, scan, *, on_meter=None):
             if line.startswith(b'#'):
                 end = int(line[1:])
                 continue
-            event = json.loads(line)
-            pay = event.get('payload', {})
-            if event.get('type') == 'turn_context':
-                state['model'] = pay.get('model')
-                if on_meter:
-                    state['meterTurn'] = pay.get('turn_id')
-                continue
-            if event.get('type') != 'event_msg'  or pay.get('type') != 'token_count':
-                continue
-            info = pay.get('info') or {}
-            cumulative = (info.get('total_token_usage') or {}).get('total_tokens')
-            increment = (info.get('last_token_usage') or {}).get('total_tokens')
-            if cumulative is None and increment is None:
-                continue
-            instant = parsed(event['timestamp'])
-            # Old forks can contain copies of their parent's entire transcript before creation.
-            if instant < born:
-                continue
-            if cumulative is None:
-                signature = [event['timestamp'], increment]
-                if signature == state.get('lastOnly'):
+            try:
+                event = json.loads(line)
+                pay = event.get('payload', {})
+                if event.get('type') == 'turn_context':
+                    state['model'] = pay.get('model')
+                    if on_meter:
+                        state['meterTurn'] = pay.get('turn_id')
                     continue
-                state['lastOnly'] = signature
-                amount = increment
-            elif last is None or cumulative < last:
-                amount = increment if increment is not None else cumulative
-            else:
-                amount = cumulative - last
-            totals = token_parts(info.get('total_token_usage') or {}, codex=True)
-            if amount > 0:
-                if on_meter:
-                    on_meter(instant, state.get('meterTurn'))
-                day = instant.date().isoformat()
-                days[day] = days.get(day, 0) + amount
-                add_usage(state,day,info.get('model') or pay.get('model') or state.get('model'),amount)
-                detail = token_parts(info.get('last_token_usage') or {}, codex=True)
-                if detail is None or sum(detail) != amount:
-                    if totals is not None and previous_parts is not None and last is not None and cumulative >= last:
-                        detail = [new - old for new, old in zip(totals, previous_parts)]
-                    elif increment is None and totals is not None and cumulative == amount:
-                        detail = totals
-                add_parts(state, day, detail, amount)
-            if cumulative is not None:
-                last, previous_parts = cumulative, totals
+                if event.get('type') != 'event_msg'  or pay.get('type') != 'token_count':
+                    continue
+                info = pay.get('info') or {}
+                cumulative = (info.get('total_token_usage') or {}).get('total_tokens')
+                increment = (info.get('last_token_usage') or {}).get('total_tokens')
+                if any(n is not None and (type(n) is not int or not 0 <= n < 10**17) for n in (cumulative,increment)):
+                    raise ValueError('invalid meter')
+                if cumulative is None and increment is None:
+                    continue
+                instant = parsed(event['timestamp'])
+                # Old forks can contain copies of their parent's entire transcript before creation.
+                if instant < born:
+                    continue
+                if cumulative is None:
+                    signature = [event['timestamp'], increment]
+                    if signature == state.get('lastOnly'):
+                        continue
+                    state['lastOnly'] = signature
+                    amount = increment
+                    pending += amount
+                elif last is None or cumulative < last:
+                    amount = increment if increment is not None else max(0, cumulative - pending)
+                else:
+                    # Settle already-booked increment-only events once, across scans and midnight.
+                    amount = max(0, cumulative - last - pending)
+                totals = token_parts(info.get('total_token_usage') or {}, codex=True)
+                if amount > 0:
+                    if on_meter:
+                        on_meter(instant, state.get('meterTurn'))
+                    day = instant.date().isoformat()
+                    days[day] = days.get(day, 0) + amount
+                    label = add_usage(state,day,info.get('model') or pay.get('model') or state.get('model'),amount)
+                    detail = token_parts(info.get('last_token_usage') or {}, codex=True)
+                    if detail is None or sum(detail) != amount:
+                        if totals is not None and previous_parts is not None and last is not None and cumulative >= last:
+                            detail = [new - old for new, old in zip(totals, previous_parts)]
+                        elif increment is None and totals is not None and cumulative == amount:
+                            detail = totals
+                    add_parts(state, day, detail, amount)
+                    atlas_insights.meter(state, instant, label, amount, detail)
+                    state['meterTime'] = max(state.get('meterTime',0), instant.timestamp())
+                if cumulative is not None:
+                    pending = max(0, pending - (cumulative-last)) if last is not None and cumulative>=last else 0
+                    last, previous_parts = cumulative, totals
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                # Only complete lines reach here. Leave partial writes for the next pass.
+                state['badRows'] = state.get('badRows',0)+1
         if reader.wait() or end is None:
             raise ValueError('Codex 会话尚未完整写入')
+    state['pendingIncrements'] = pending
     state['last'] = last
     state['lastParts'] = previous_parts
     return end
@@ -172,24 +191,34 @@ def anti(path, offset, state, track_models=False):
             offset = fp.tell()
             if b'PLANNER_RESPONSE' not in line:
                 continue
-            d = json.loads(line)
-            if d.get('type') != 'PLANNER_RESPONSE' or not d.get('created_at'):
-                continue
-            instant = parsed(d['created_at'])
-            day = instant.date().isoformat()
-            if day <= today:
-                state['lastActivityDay'] = max(state.get('lastActivityDay',''), day)
-            counts = [d.get(k) or 0 for k in ('input_tokens', 'cache_read_tokens', 'output_tokens')]
-            amount = sum(int(n) for n in counts)
-            if amount:
-                days[day] = days.get(day, 0) + amount
-                fallback = add_usage(state, day, d.get('model'), amount)
-                step = d.get('step_index')
-                if track_models and type(step) is int and step >= 0 and all(type(n) is int and n >= 0 for n in counts):
-                    state.setdefault('modelPending', []).append([step, day, fallback, counts])
-                    state.pop('modelStamp', None)
-                add_parts(state, day, token_parts(d), amount)
-                events.append([int(instant.timestamp()*1000), amount])
+            try:
+                d = json.loads(line)
+                if d.get('type') != 'PLANNER_RESPONSE' or not d.get('created_at'):
+                    continue
+                instant = parsed(d['created_at'])
+                day = instant.date().isoformat()
+                if day <= today:
+                    state['lastActivityDay'] = max(state.get('lastActivityDay',''), day)
+                counts = [d.get(k) or 0 for k in ('input_tokens', 'cache_read_tokens', 'output_tokens')]
+                if any(type(n) is not int and not (isinstance(n,str) and n.isdecimal()) for n in counts):
+                    raise ValueError('invalid meter')
+                amount = sum(int(n) for n in counts)
+                if any(int(n)<0 for n in counts) or amount >= 10**17:
+                    raise ValueError('invalid meter')
+                if amount:
+                    days[day] = days.get(day, 0) + amount
+                    fallback = add_usage(state, day, d.get('model'), amount)
+                    step = d.get('step_index')
+                    if track_models and type(step) is int and step >= 0 and all(type(n) is int and n >= 0 for n in counts):
+                        state.setdefault('modelPending', []).append([step, day, fallback, counts])
+                        state.pop('modelStamp', None)
+                    add_parts(state, day, token_parts(d), amount)
+                    events.append([int(instant.timestamp()*1000), amount])
+                    atlas_insights.meter(state,instant,fallback,amount,token_parts(d))
+                    state['meterTime'] = max(state.get('meterTime',0),instant.timestamp())
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                # Only complete lines reach here. Leave partial writes for the next pass.
+                state['badRows'] = state.get('badRows',0)+1
 
 def report(paths=None, *, with_path=False, all_sources=False):
     candidates = paths if paths is not None else [
@@ -237,7 +266,7 @@ def legacy_report(state, db):
     native = collections.Counter()
     after = 0
     cutoffday = dt.datetime.fromtimestamp(cutoff,ZONE).date().isoformat()
-    for raw, in db.execute("SELECT data FROM files WHERE source IN ('app','cli')"):
+    for raw, in db.execute("SELECT data FROM files WHERE source IN ('app','cli','ide')"):
         row = json.loads(raw)
         native.update(row.get('days',{}))
         for stamp,n in row.get('times',[]):
@@ -296,10 +325,12 @@ def boundary(path, offset):
         return hashlib.blake2s(fp.read(min(128, offset)), digest_size=8).hexdigest()
 
 def aggregate(db, snapshot, report_data, issues, remaining, available, extensions, titles=None,
-              desktop_usage=(), activity=None):
+              desktop_usage=(), activity=None, lookup=None):
+    ledger = atlas_insights.Ledger(lookup or {})
     baseline, cutoff = report_data[:2]
     extensions = dict(extensions)
     imported = extensions.pop('nativeDayImports', {})
+    marks = dict(extensions.pop('importMarks', {}))
     evidence = extensions.pop('detectedPaths', {})
     last_activity = dict(extensions.get('lastActivityDays', {}))
     today = dt.datetime.now(ZONE).date().isoformat()
@@ -313,12 +344,13 @@ def aggregate(db, snapshot, report_data, issues, remaining, available, extension
     sessions = []
     measured_threads = set()
     for key, source, data in db.execute('SELECT key,source,data FROM files'):
-        if source not in ('codex','app','cli'):
+        if source not in ('codex','app','cli','ide'):
             continue
         row = json.loads(data)
         sid = session_ranks.session_id(key)
         sessions.append((source, sid, row['days']))
         provider = 'codex' if source == 'codex' else 'anti'
+        ledger.add(key,provider,row)
         if row.get('lastActivityDay') and row['lastActivityDay'] <= today:
             last_activity[provider] = max(last_activity.get(provider,''),row['lastActivityDay'])
         for day, counts in row.get('tokenParts', {}).items():
@@ -353,6 +385,7 @@ def aggregate(db, snapshot, report_data, issues, remaining, available, extension
         for platform, index, amounts in [('codex',0,cx), ('anti',1,ag)]:
             for day, counts in imported.get(platform, {}).items():
                 if day not in amounts:
+                    marks.setdefault(platform,{})[day] = atlas_insights.fingerprint(platform,day,counts)
                     amounts[day] = sum(counts.values())
                     models[day][index].update(counts)
     # Live totals and report totals describe the same traffic.
@@ -383,10 +416,26 @@ def aggregate(db, snapshot, report_data, issues, remaining, available, extension
     extensions['sourceDiscovery'] = {p:dict(paths=sorted(set(evidence.get(p, []))), hasUsage=p in measured,
                                                  hasBalance=p in funded)
                                      for p in sorted(set(evidence) | measured | funded | historical | set(last_activity))}
-    atomic(snapshot, dict(**extensions, models=models, tokenParts=parts, sessionRanks=ranks, codexUnmeteredActivity=unmetered, updated=time.time(), reportAt=cutoff, remaining=remaining, issues=sorted(set(issues)),
-                          codexAvailable='codex' in available or 'codex' in measured, antiLive=bool({'app','cli'} & available),
-                          antiAvailable=bool({'app','cli'} & available or cutoff is not None or 'anti' in measured),
-                          days={d:[cx[d], ag[d]] for d in known}))
+    now = time.time()
+    notices = list(issues) + [f'{p} 已跳过 {n} 条损坏记录' for p,n in ledger.errors.items()]
+    for day,amount in baseline.items():
+        if amount == ag[day] and amount and not after[day] and not any(
+                o!='codex' and d.get(day,0) for o,_,d in sessions):
+            marks.setdefault('anti',{})[day] = atlas_insights.fingerprint('anti',day,{'report':amount})
+    result = dict(**extensions, models=models, tokenParts=parts, sessionRanks=ranks,
+                  workDays=ledger.work, importMarks=marks, meterTimes=ledger.observed, damagedRows=ledger.errors,
+                  codexUnmeteredActivity=unmetered, updated=now, reportAt=cutoff, remaining=remaining, issues=sorted(set(notices)),
+                          codexAvailable='codex' in available or 'codex' in measured, antiLive=bool({'app','cli','ide'} & available),
+                          antiAvailable=bool({'app','cli','ide'} & available or cutoff is not None or 'anti' in measured),
+                          days={d:[cx[d], ag[d]] for d in known})
+    # One writer under collect.lock. Readers validate generation before joining optional details.
+    atomic(snapshot.with_name('insights.json'), ledger.data(now))
+    atomic(snapshot,result)
+    slim = dict(result)
+    slim.pop('sessionRanks',None)
+    slim['quotaTracks'] = {key:[dict(track,points=track['points'][-3:]) for track in rows]
+                           for key,rows in result.get('quotaTracks',{}).items()}
+    atomic(snapshot.with_name('panel.json'),slim)
 
 def collect(state_dir, scan, force_quotas=False, *, local_only=False, wait=False):
     state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -407,16 +456,51 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
     db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value INTEGER)')
     previous = {k: (p,i,s,m,o,g) for k,p,i,s,m,o,g in db.execute('SELECT key,path,ino,size,mtime,offset,mark FROM files')}
     upgrade = {r[0] for r in db.execute("""SELECT key FROM files WHERE json_extract(data,'$.partsVersion') IS NOT 1
-        OR (source IN ('app','cli') AND json_extract(data,'$.modelIndexOffset') IS NOT offset)""")}
+        OR (source IN ('app','cli','ide') AND json_extract(data,'$.modelIndexOffset') IS NOT offset)""")}
     files, issues, available = inventory(roots=sources.roots)
+    # Older builds labeled a hand-selected IDE brain as App. Re-key only
+    # when the previously indexed path identifies this exact transcript.
+    for key,(source,path,_) in files.items():
+        if source != 'ide':
+            continue
+        old_key = 'app/'+key.split('/',1)[1]
+        old = previous.get(old_key)
+        if not old or os.path.realpath(old[0]) != os.path.realpath(path):
+            continue
+        if key in previous:
+            db.execute('DELETE FROM files WHERE key=?',(old_key,))
+        else:
+            db.execute("UPDATE files SET key=?,source='ide' WHERE key=?",(key,old_key))
+            previous[key]=old
+            if old_key in upgrade:
+                upgrade.add(key)
+        previous.pop(old_key)
+        upgrade.discard(old_key)
     native_activity_days = {}
-    local_days, local_paths, local_issues = local_usage.collect(HOME, state_dir, sources.custom, activity_days=native_activity_days)
-    issues.extend(local_issues)
+    local_days = {}
     evidence = {p:list(paths) for p,paths in sources.paths.items()}
-    for platform, paths in local_paths.items():
-        evidence.setdefault(platform, []).extend(map(str,paths))
+    readers = [(local_usage.collect, sources.cli_roots), (api_response_usage.collect, sources.custom),
+               (workbuddy_usage.collect, sources.custom), (vscode_agent_usage.collect, sources.agent_roots),
+               (opencode_usage.collect, sources.agent_roots)]
+    for read, roots in readers:
+        reader_activity = {}
+        amounts, paths, warnings = read(HOME, state_dir, roots, activity_days=reader_activity)
+        issues.extend(warnings)
+        for platform, day in reader_activity.items():
+            native_activity_days[platform] = max(native_activity_days.get(platform, ''), day)
+        for platform, days in amounts.items():
+            destination = local_days.setdefault(platform, {})
+            for day, models in days.items():
+                existing = destination.setdefault(day, {})
+                # Kilo imports old extension messages with zero tokens in the new database.
+                # Only the old logs retain their counts, while the database meters new calls.
+                for model, tokens in models.items():
+                    existing[model] = existing.get(model, 0) + tokens
+        for platform, directories in paths.items():
+            evidence.setdefault(platform, []).extend(map(str,directories))
     codex_roots = sources.codex_homes
     titles = session_ranks.titles(HOME, codex_roots, native_roots=sources.roots)
+    lookup = atlas_insights.metadata(codex_roots,sources.roots)
     snap = state_dir/'summary.json'
     migrate = db.execute("SELECT 1 FROM settings WHERE key='usage-retention-v1'").fetchone() is None
     old_imports = providers.previous_imports(state_dir) if migrate else {}
@@ -454,7 +538,7 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
             extensions['lastActivityDays'] = native_activity_days
             extensions['workActivityWithoutTokens'] = work_coverage.unmetered(HOME, db, roots=codex_roots) if have_coverage else {}
         aggregate(db, snap, rep, issues, remaining, available, extensions, titles,
-                  desktop_usage=desktop_usage, activity=unmetered)
+                  desktop_usage=desktop_usage, activity=unmetered, lookup=lookup)
         if migrate:
             db.execute("INSERT OR IGNORE INTO settings VALUES('usage-retention-v1',1)")
         db.commit()
@@ -462,6 +546,14 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
     check = db.execute("SELECT value FROM settings WHERE key='full'").fetchone()
     # Validate byte checkpoints four times per 24 h, including unchanged plain logs.
     reconcile = not check or now-check[0] >= 6*3600
+    # Migrate recent files first, without rereading an entire large archive on launch.
+    waiting = {r[0] for r in db.execute("SELECT key FROM files WHERE json_extract(data,'$.insightVersion') IS NOT 1")}
+    budget = 1600 * 1024 * 1024
+    for key in sorted(waiting.intersection(files), key=lambda k:files[k][2].st_mtime,reverse=True):
+        if budget<=0:
+            break
+        upgrade.add(key)
+        budget -= files[key][2].st_size + 1048576
     pending = []
     for key,(src,path,stat) in files.items():
         prev = previous.get(key)
@@ -492,6 +584,8 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
             else:
                 end = anti(path, offset, state, track_models=session_ranks.session_id(key) is not None)
                 state['modelIndexOffset'] = end
+            if not offset or state.get('insightVersion') == 1:
+                state['insightVersion'] = 1
             state['partsVersion'] = 1
             mark = '' if path.suffix=='.zst' else boundary(path,end)
             db.execute('INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?,?,?)',
@@ -502,7 +596,7 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
             db.commit()
             publish(len(pending)-idx-1)
             last_publish=time.monotonic()
-    if {'app','cli'} & available:
+    if {'app','cli','ide'} & available:
         anti_models.resolve_pending(db, HOME, revisit=reconcile)
     if reconcile and not issues:
         db.execute("INSERT OR REPLACE INTO settings VALUES('full',?)",(int(now),))
@@ -520,8 +614,12 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
         board=status.get('board') or {}
         if status.get('enabled') and board.get('day')==community.today():
             summary=community.read(snap)
-            summary.update(updated=time.time(),leaderboardDay=board['day'],leaderboardRank=board['rank'])
+            summary.update(leaderboardDay=board['day'],leaderboardRank=board['rank'])
             atomic(snap,summary)
+            panel = community.read(state_dir/'panel.json')
+            if panel.get('updated') == summary.get('updated'):
+                panel.update(leaderboardDay=board['day'],leaderboardRank=board['rank'])
+                atomic(state_dir/'panel.json',panel)
     except (OSError,ValueError,TypeError,KeyError):
         pass
 

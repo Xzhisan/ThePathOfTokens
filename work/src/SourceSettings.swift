@@ -127,7 +127,7 @@ import WidgetKit
         guard panel.runModal() == .OK,let file=panel.url,let script=Bundle.main.url(forResource:"providers",withExtension:"py") else{return}
         do {
             let status=try Service.run(URL(fileURLWithPath:"/usr/bin/python3"),[script.path,file.path,Snapshot.base.path])
-            message=status==0 ? "已导入，正在刷新统计。" : "未导入。请核对接口格式，或使用 Cursor 官方用量 CSV。"
+            message=status==0 ? "已导入，正在刷新统计。" : "未导入。请选择支持的官方用量导出或 TokenAtlas 接口文件。"
             if status==0 {refresh()}
         } catch {message="导入失败。"}
     }
@@ -141,7 +141,7 @@ struct SourceSettings:View {
 
     private func providerRow(_ provider: PlatformID, activity: SourceActivity? = nil) -> some View {
         HStack(spacing: 8) {
-            Image("mark-" + provider.rawValue).resizable().scaledToFit().frame(width: 19, height: 19)
+            SourceMark(provider: provider.rawValue).foregroundStyle(provider.tint).frame(width: 19, height: 19)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(provider.name)
@@ -274,7 +274,17 @@ private struct SourceLocations: View {
         case .claude: return "Claude Code 会话通常保存在 ~/.claude/projects。"
         case .gemini: return "Gemini CLI 会话通常保存在 ~/.gemini/tmp。独立 Gemini App 的额度可通过接口导入。"
         case .anti: return "可选择 Anti-Gravity 数据目录、brain 会话目录或统计报告。"
-        case .cursor, .devin: return "可选择应用数据目录或本地 state.vscdb 文件。"
+        case .cursor: return "可选择应用数据目录、本地 state.vscdb 文件或官方用量 CSV。"
+        case .devin: return "可读取本机额度。支持 Token 细分的 Devin Desktop Analytics 报表可按接口说明转成 devin.json。"
+        case .workbuddy: return "桌面版用量页及企业导出提供积分。这里可导入另有来源的实测 Token 日统计。"
+        case .codebuddy: return "添加 CodeBuddy Code 的 stream-json 记录。使用 .jsonl 文件，文件名以日期 YYYY-MM-DD 开头。"
+        case .deepseek: return "可添加官方 Chat Completions 或 Responses API 的 JSON、JSONL 文件。"
+        case .hunyuan: return "可添加历史的混元官方 ChatCompletions 响应文件，支持 JSON、JSONL。"
+        case .tokenhub: return "可添加 TokenHub DescribeUsageRankList 按日、按模型查询得到的完整用量 JSON。"
+        case .doubao: return "可添加火山方舟 GetInferenceUsage 的 JSON 响应。若有多次导出，同一天请选择覆盖范围完整的一份。"
+        case .opencode: return "默认读取 ~/.local/share/opencode/opencode.db。可添加其他 OpenCode 数据库或记录目录。"
+        case .cline, .roocode, .kilocode: return "可添加本机任务记录或自定义存储位置。详细路径见接口说明。"
+        case .copilot: return "组织或企业管理员可导出个人每日用量，再用接口文档中的脚本转换成 copilot.json。"
         default: return "可选择 " + provider.rawValue + ".json 或包含该接口文件的目录。"
         }
     }

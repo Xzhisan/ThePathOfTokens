@@ -72,7 +72,7 @@ private final class PosterPage {
     }()
 
     init?(report: PosterReport, kind: PosterKind) {
-        let pixelsHigh = kind == .overview ? 4800 : 1440
+        let pixelsHigh = kind == .overview ? (report.spanTitle == nil ? 4800 : 5340) : 1440
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let ctx = CGContext(data: nil, width: 1080, height: pixelsHigh, bitsPerComponent: 8,
                                   bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
@@ -351,12 +351,33 @@ private final class PosterPage {
         chartTitle("每日用量", bounds)
         if displayed.isEmpty { noData("还没有已计量的日期") }
         else { drawHeat(displayed) }
-        let pitch = (right-left)/CGFloat(tiers.count)
+        let pitch = (right-left)/CGFloat(tiers.count+2)
         for (i, tier) in tiers.enumerated() {
             let x = left+CGFloat(i)*pitch
             heatCell(CGRect(x: x, y: 1052, width: pitch-11, height: 13), tier: tier, radius: 3)
             label(tier.name, x, 1070, 26, maxWidth: pitch-8)
             label("≥" + compact(tier.minimumTokens), x, 1103, 24, ink: .quiet, maxWidth: pitch-8)
+        }
+        for (index, total) in [GoldDay.minimum, GoldDay.radiant].enumerated() {
+            let x = left + CGFloat(tiers.count + index) * pitch
+            heatCell(CGRect(x: x, y: 1052, width: pitch-11, height: 13), tokens: total, radius: 3)
+            label(index == 0 ? "金色" : "流光", x, 1070, 26, maxWidth: pitch-8)
+            label("≥" + compact(total), x, 1103, 24, ink: .quiet, maxWidth: pitch-8)
+        }
+    }
+    private func heatCell(_ rect: CGRect, tokens: Int64, radius: CGFloat) {
+        guard GoldDay.qualifies(tokens) else {
+            heatCell(rect, tier: .forTokens(tokens), radius: radius)
+            return
+        }
+        let bright = tokens >= GoldDay.radiant
+        let gold = PosterInk(GoldDay.tileRGB(radiant: bright))
+        context.saveGState()
+        context.setShadow(offset: .zero, blur: bright ? 6 : 3, color: gold.cg())
+        fill(rect, bright ? .white : gold, radius: radius)
+        context.restoreGState()
+        if bright {
+            fill(rect.insetBy(dx: 2, dy: 2), gold, radius: max(0,radius-2))
         }
     }
     private func heatCell(_ rect: CGRect, tier: UsageRarity, radius: CGFloat) {
@@ -367,7 +388,7 @@ private final class PosterPage {
             let pitch = (right-left)/7
             for (i, day) in days.enumerated() {
                 let x = left+CGFloat(i)*pitch
-                heatCell(CGRect(x: x,y: 813,width: pitch-10,height: 106), tier: .forTokens(day.tokens), radius: 9)
+                heatCell(CGRect(x: x,y: 813,width: pitch-10,height: 106), tokens: day.tokens, radius: 9)
                 label(short(day.day), x, 938, 25, ink: .quiet, maxWidth: pitch-10, align: 0.5)
             }
             return
@@ -385,7 +406,7 @@ private final class PosterPage {
             let pos = i + offset
             let x = x0 + CGFloat(pos/7)*px, y = y0 + CGFloat(pos%7)*py
             let cell = CGRect(x: x,y: y,width: max(2,px-min(5,px*0.13)),height: 34)
-            heatCell(cell, tier: .forTokens(day.tokens), radius: min(5,px/6))
+            heatCell(cell, tokens: day.tokens, radius: min(5,px/6))
         }
         for (n, char) in [(0,"一"),(3,"四"),(6,"日")] {
             label(char, left, y0+CGFloat(n)*py+4, 24, ink: .quiet, maxWidth: 32)
@@ -492,6 +513,7 @@ private extension PosterPage {
         overviewPeaks()
         overviewRhythm()
         overviewRecent()
+        if report.spanTitle != nil { overviewHighlights() }
         overviewFooter(code)
     }
 
@@ -509,14 +531,14 @@ private extension PosterPage {
     }
 
     func overviewOpening() {
-        label("我的 AI 使用报告",left-3,198,87,font:"PingFangSC-Semibold",minScale:0.75)
+        label(report.spanTitle ?? "我的 AI 使用报告",left-3,198,87,font:"PingFangSC-Semibold",minScale:0.75)
         let interval = report.firstDay == nil ? "截至 " + date(report.asOfDay) : range
         label(interval + "   ·   " + scope,left,320,31,ink:.quiet)
         label("累计消耗 · Token",left,418,36,ink:.amber)
         label(compact(report.lifetime),left-6,465,130,font:"AvenirNext-Bold",minScale:0.62)
         label(exact(report.lifetime) + " Token",left,645,34,ink:.quiet,font:"AvenirNext-DemiBold")
 
-        let title = report.historyComplete ? "从零开始的累计曲线" : "已同步区间的累计曲线"
+        let title = report.spanTitle != nil ? "本期累计曲线" : report.historyComplete ? "从零开始的累计曲线" : "已同步区间的累计曲线"
         label(title,left,731,36,font:"PingFangSC-Semibold",maxWidth:565)
         label(report.historyComplete ? "记录跨度 " + String(report.elapsedDays) + " 天" : "区间 " + compact(report.coveredTotal) + " Token",
               600,734,30,ink:.cyan,maxWidth:right-600,align:1)
@@ -707,9 +729,9 @@ private extension PosterPage {
     }
 
     func overviewRecent() {
-        section("最近七天",at:3932,note:"截至 " + date(report.asOfDay))
+        section(report.spanTitle == nil ? "最近七天" : "期末七天",at:3932,note:"截至 " + date(report.asOfDay))
         label(compact(report.recentWeekTotal),left,4053,70,font:"AvenirNext-DemiBold",maxWidth:460)
-        label(report.historyComplete ? "近七天用量（含今天）" : "已同步的近七天用量",left,4146,29,ink:.quiet,maxWidth:420)
+        label(report.spanTitle != nil ? "本期内最后七天用量" : report.historyComplete ? "近七天用量（含今天）" : "已同步的近七天用量",left,4146,29,ink:.quiet,maxWidth:420)
         let old = report.previousWeekTotal
         let comparison: String
         if !report.weekComparisonAvailable { comparison = "两段日期明细未齐" }
@@ -719,7 +741,7 @@ private extension PosterPage {
             comparison = String(format:"较前七天 %+.1f%%",locale:Locale(identifier:"en_US_POSIX"),delta)
         }
         label(comparison,520,4084,36,ink:.cyan,maxWidth:right-520,align:1)
-        label("今天的用量截至快照时刻",520,4146,27,ink:.quiet,maxWidth:right-520,align:1)
+        label(report.spanTitle == nil ? "今天的用量截至快照时刻" : "只统计所选期间的用量",520,4146,27,ink:.quiet,maxWidth:right-520,align:1)
         label("累计 Token 构成",left,4229,33,font:"PingFangSC-Semibold",maxWidth:490)
         let palette: [PosterInk] = [.amber,.cyan,.blue,.quiet]
         strip(report.tokenParts,total:report.lifetime,colors:palette,at:4291)
@@ -732,12 +754,30 @@ private extension PosterPage {
         }
     }
 
+    func overviewHighlights() {
+        section("我的使用节奏",at:4464,note:"以本期已计量数据为准")
+        let summary = report.badge
+        label("首尾活跃日的主力模型（各取最多 7 天）",left,4590,29,ink:.quiet)
+        label(report.modelJourney,left,4637,42,ink:.cyan,maxWidth:935)
+        let night = summary.timed>0 ? percent(summary.late,summary.timed) : "—"
+        let share = summary.leadProject>0 ? percent(summary.leadProject,report.lifetime) : "—"
+        label("单日新高  "+String(report.recordBreaks)+" 次    ·    首位项目  "+share+"    ·    凌晨占比  "+night,left,4730,33,maxWidth:935)
+        label("仅统计可归类的项目，凌晨取有时标记录的 0–6 时。",left,4788,26,ink:.quiet)
+        if summary.priced>0 {
+            label(String(format:"API 等值估算  US$ %.2f",summary.usd),left,4859,40,ink:.amber)
+            label("按自填单价，覆盖 "+percent(summary.priced,report.lifetime)+"，不代表实际支出。",left,4925,27,ink:.quiet)
+        } else {
+            label("本期已计时用量",left,4859,29,ink:.quiet)
+            label(compact(summary.timed)+" Token",left,4910,40,ink:.amber)
+        }
+    }
     func overviewFooter(_ code: CGImage) {
-        rule(left,4464,right,4464)
-        label("TokenAtlas",left,4527,54,font:"AvenirNext-Bold",maxWidth:610)
-        label("github.com/Xzhisan/TokenAtlas",left,4620,35,ink:.cyan,font:"AvenirNext-DemiBold",maxWidth:605)
+        let offset: CGFloat = report.spanTitle == nil ? 0 : 540
+        rule(left,4464+offset,right,4464+offset)
+        label("TokenAtlas",left,4527+offset,54,font:"AvenirNext-Bold",maxWidth:610)
+        label("github.com/Xzhisan/TokenAtlas",left,4620+offset,35,ink:.cyan,font:"AvenirNext-DemiBold",maxWidth:605)
         let coverage = report.hasUnmeteredActivity ? "仅含已确认的 Token · UTC+8" : "本机已计量用量 · UTC+8"
-        label(coverage,left,4692,27,ink:.quiet,maxWidth:590)
-        drawQR(code,top:4490,maxSide:285)
+        label(coverage,left,4692+offset,27,ink:.quiet,maxWidth:590)
+        drawQR(code,top:4490+offset,maxSide:285)
     }
 }
