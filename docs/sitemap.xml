@@ -2,31 +2,31 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://xzhisan.github.io/TokenAtlas/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://xzhisan.github.io/TokenAtlas/" />
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://xzhisan.github.io/TokenAtlas/zh/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://xzhisan.github.io/TokenAtlas/" />
+    <loc>https://xzhisan.github.io/ThePathOfTokens/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://xzhisan.github.io/ThePathOfTokens/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://xzhisan.github.io/ThePathOfTokens/zh/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xzhisan.github.io/ThePathOfTokens/" />
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://xzhisan.github.io/TokenAtlas/zh/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://xzhisan.github.io/TokenAtlas/" />
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://xzhisan.github.io/TokenAtlas/zh/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://xzhisan.github.io/TokenAtlas/" />
+    <loc>https://xzhisan.github.io/ThePathOfTokens/zh/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://xzhisan.github.io/ThePathOfTokens/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://xzhisan.github.io/ThePathOfTokens/zh/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xzhisan.github.io/ThePathOfTokens/" />
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://xzhisan.github.io/TokenAtlas/supported-tools.html</loc>
+    <loc>https://xzhisan.github.io/ThePathOfTokens/supported-tools.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://xzhisan.github.io/TokenAtlas/llms.txt</loc>
+    <loc>https://xzhisan.github.io/ThePathOfTokens/llms.txt</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

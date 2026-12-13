@@ -6,7 +6,9 @@ import ImageIO
 import UniformTypeIdentifiers
 
 enum SharePosterRenderer {
-    static let repository = "https://github.com/Xzhisan/TokenAtlas"
+    static let brand = "TPT"
+    static let repositoryPath = "github.com/Xzhisan/ThePathOfTokens"
+    static let repository = "https://" + repositoryPath
 
     static func image(report: PosterReport, kind: PosterKind) -> CGImage? {
         guard let page = PosterPage(report: report, kind: kind), let code = qr else { return nil }
@@ -218,14 +220,14 @@ private final class PosterPage {
         for (n, h) in [7,12,9,18,13].enumerated() {
             fill(CGRect(x: left+CGFloat(n*13), y: 118-CGFloat(h), width: 8, height: CGFloat(h)), .amber, radius: 2)
         }
-        label("TokenAtlas", left+80, 69, 42, font: "AvenirNext-Bold", maxWidth: 420)
+        label(SharePosterRenderer.brand, left+80, 69, 42, font: "AvenirNext-Bold", maxWidth: 420)
     }
 
     private func footer(_ code: CGImage, partial: Bool) {
         let marker = partial ? "仅含已计量用量 · UTC+8" : "本机已记录用量 · UTC+8"
         label(marker, left, 1150, 26, ink: .quiet)
         rule(left, 1210, right, 1210)
-        label("TokenAtlas", left, 1255, 46, font: "AvenirNext-Bold", maxWidth: 600)
+        label(SharePosterRenderer.brand, left, 1255, 46, font: "AvenirNext-Bold", maxWidth: 600)
         label("扫码查看 GitHub 开源项目", left, 1324, 31, ink: .quiet, maxWidth: 650)
         drawQR(code, top: 1230, maxSide: 210)
     }
@@ -774,8 +776,8 @@ private extension PosterPage {
     func overviewFooter(_ code: CGImage) {
         let offset: CGFloat = report.spanTitle == nil ? 0 : 540
         rule(left,4464+offset,right,4464+offset)
-        label("TokenAtlas",left,4527+offset,54,font:"AvenirNext-Bold",maxWidth:610)
-        label("github.com/Xzhisan/TokenAtlas",left,4620+offset,35,ink:.cyan,font:"AvenirNext-DemiBold",maxWidth:605)
+        label(SharePosterRenderer.brand,left,4527+offset,54,font:"AvenirNext-Bold",maxWidth:610)
+        label(SharePosterRenderer.repositoryPath,left,4620+offset,35,ink:.cyan,font:"AvenirNext-DemiBold",maxWidth:605)
         let coverage = report.hasUnmeteredActivity ? "仅含已确认的 Token · UTC+8" : "本机已计量用量 · UTC+8"
         label(coverage,left,4692+offset,27,ink:.quiet,maxWidth:590)
         drawQR(code,top:4490+offset,maxSide:285)

@@ -127,7 +127,7 @@ import WidgetKit
         guard panel.runModal() == .OK,let file=panel.url,let script=Bundle.main.url(forResource:"providers",withExtension:"py") else{return}
         do {
             let status=try Service.run(URL(fileURLWithPath:"/usr/bin/python3"),[script.path,file.path,Snapshot.base.path])
-            message=status==0 ? "已导入，正在刷新统计。" : "未导入。请选择支持的官方用量导出或 TokenAtlas 接口文件。"
+            message=status==0 ? "已导入，正在刷新统计。" : "未导入。请选择支持的官方用量导出或 TPT 接口文件。"
             if status==0 {refresh()}
         } catch {message="导入失败。"}
     }

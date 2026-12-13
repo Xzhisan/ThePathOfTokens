@@ -174,7 +174,7 @@ enum PosterButtonLayout { case toolbar, card, phone }
                         autoreleasepool { SharePosterRenderer.png(report: input, kind: kind) }
                     }).value else { throw PosterExportError.render(kind.title) }
                     let day = kind == .daily || kind == .dailyModels ? input.selectedDay : input.asOfDay
-                    let name = "TokenAtlas-" + day + "-" + (input.spanTitle ?? kind.title) + ".png"
+                    let name = SharePosterRenderer.brand + "-" + day + "-" + (input.spanTitle ?? kind.title) + ".png"
                     rendered.append(PosterPNG(name: name, data: data))
                 }
                 if toPhotos {

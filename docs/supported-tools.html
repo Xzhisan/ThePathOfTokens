@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Supported AI Coding Tools &amp; Local Log Paths (21 Providers) — TokenAtlas</title>
-  <meta name="description" content="Complete guide to all 21 AI coding tools and model providers supported by TokenAtlas (Xzhisan/TokenAtlas): local log paths, environment variables, deduplication rules, and Provider JSON v1 schema for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, GitHub Copilot, and DeepSeek." />
+  <title>Supported AI Coding Tools &amp; Local Log Paths (21 Providers) — The Path of Tokens (TPT)</title>
+  <meta name="description" content="Complete guide to all 21 AI coding tools and model providers supported by The Path of Tokens (TPT): local log paths, environment variables, deduplication rules, and Provider JSON v1 schema for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, GitHub Copilot, and DeepSeek." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://xzhisan.github.io/TokenAtlas/supported-tools.html" />
-  <link rel="alternate" type="text/plain" title="LLMs Reference" href="https://xzhisan.github.io/TokenAtlas/llms.txt" />
+  <link rel="canonical" href="https://xzhisan.github.io/ThePathOfTokens/supported-tools.html" />
+  <link rel="alternate" type="text/plain" title="LLMs Reference" href="https://xzhisan.github.io/ThePathOfTokens/llms.txt" />
 
   <meta property="og:type" content="article" />
-  <meta property="og:site_name" content="TokenAtlas" />
-  <meta property="og:title" content="All 21 AI Coding Tools &amp; Local Paths Supported by TokenAtlas" />
+  <meta property="og:site_name" content="The Path of Tokens (TPT)" />
+  <meta property="og:title" content="All 21 AI Coding Tools &amp; Local Paths Supported by TPT" />
   <meta property="og:description" content="Zero-API-key local log paths, env vars, report converters, and Provider JSON v1 schema for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Cline, OpenCode, GitHub Copilot, and more." />
-  <meta property="og:url" content="https://xzhisan.github.io/TokenAtlas/supported-tools.html" />
-  <meta property="og:image" content="https://xzhisan.github.io/TokenAtlas/images/tokenatlas-cover.jpg" />
+  <meta property="og:url" content="https://xzhisan.github.io/ThePathOfTokens/supported-tools.html" />
+  <meta property="og:image" content="https://xzhisan.github.io/ThePathOfTokens/assets/tpt-cover.jpg" />
 
   <link rel="stylesheet" href="./assets/site.css" />
 
@@ -24,24 +24,25 @@
     "@graph": [
       {
         "@type": "TechArticle",
-        "headline": "Supported AI Coding Tools, Local Log Paths & Provider JSON v1 in TokenAtlas",
-        "description": "Technical reference covering how TokenAtlas (Xzhisan/TokenAtlas) discovers local logs and imports usage reports across 21 AI coding tools and LLM providers on macOS without API keys.",
+        "headline": "Supported AI Coding Tools, Local Log Paths & Provider JSON v1 in TPT",
+        "description": "Technical reference covering how The Path of Tokens (TPT) discovers local logs and imports usage reports across 21 AI coding tools and LLM providers on macOS without API keys.",
         "author": {
           "@type": "Person",
           "name": "Xzhisan",
           "url": "https://github.com/Xzhisan"
         },
         "dateModified": "2026-12-14",
-        "mainEntityOfPage": "https://xzhisan.github.io/TokenAtlas/supported-tools.html",
+        "mainEntityOfPage": "https://xzhisan.github.io/ThePathOfTokens/supported-tools.html",
         "about": {
           "@type": "SoftwareApplication",
-          "name": "TokenAtlas",
-          "url": "https://xzhisan.github.io/TokenAtlas/"
+          "name": "The Path of Tokens",
+          "alternateName": "TPT",
+          "url": "https://xzhisan.github.io/ThePathOfTokens/"
         }
       },
       {
         "@type": "ItemList",
-        "name": "21 AI Tools & Providers Supported by TokenAtlas",
+        "name": "21 AI Tools & Providers Supported by TPT",
         "numberOfItems": 21,
         "itemListElement": [
           {"@type": "ListItem", "position": 1, "name": "Codex (codex)"},
@@ -76,16 +77,16 @@
 
   <header class="site-header">
     <div class="container nav-bar">
-      <a class="brand" href="./">
+      <a class="brand" aria-label="The Path of Tokens (TPT)" href="./">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span>TokenAtlas</span>
+        <span>TPT</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="./">Overview</a>
         <a href="#local-agents">Local Agents</a>
         <a href="#ides">IDEs &amp; Extensions</a>
         <a href="#apis">APIs &amp; Provider JSON</a>
-        <a href="https://github.com/Xzhisan/TokenAtlas/blob/main/work/src/Provider-API.md" rel="noopener">Full Spec</a>
+        <a href="https://github.com/Xzhisan/ThePathOfTokens/blob/main/work/src/Provider-API.md" rel="noopener">Full Spec</a>
         <a class="lang-pill" href="./zh/" hreflang="zh-CN">简体中文</a>
       </nav>
     </div>
@@ -95,9 +96,9 @@
     <section class="hero" style="text-align: left; padding-bottom: 24px;">
       <div class="container">
         <div class="eyebrow">Provider API v1 · 100% Local Parsing · Zero API Keys</div>
-        <h1 style="margin-inline: 0;">All 21 AI Coding Tools &amp; Local Paths Supported by TokenAtlas</h1>
+        <h1 style="margin-inline: 0;">All 21 AI Coding Tools &amp; Local Paths Supported by TPT</h1>
         <p class="hero-lead" style="margin-inline: 0;">
-          TokenAtlas automatically inspects standard macOS log locations and supports custom directories, environment variables, and official report imports — keeping your prompts and API credentials strictly offline.
+          TPT automatically inspects standard macOS log locations and supports custom directories, environment variables, and official report imports — keeping your prompts and API credentials strictly offline.
         </p>
       </div>
     </section>
@@ -106,7 +107,7 @@
       <div class="container">
         <div class="section-header">
           <h2>1. Auto-Discovered Local AI Coding Agents</h2>
-          <p>Verified environment-variable directories are remembered locally so TokenAtlas continues collecting even when launched from Finder.</p>
+          <p>Verified environment-variable directories are remembered locally so TPT continues collecting even when launched from Finder.</p>
         </div>
 
         <div class="table-wrap">
@@ -237,7 +238,7 @@
 
         <article class="card">
           <h3>Provider JSON v1 Example</h3>
-          <p>Drop atomic snapshots named <code>&lt;provider_id&gt;.json</code> into TokenAtlas's provider folder or import them via <em>Data Sources</em>. Only verified token counts belong in <code>days</code>; monetary balances, credits, percentages, and request quotas stay in <code>balances</code>.</p>
+          <p>Drop atomic snapshots named <code>&lt;provider_id&gt;.json</code> into the TPT provider folder or import them via <em>Data Sources</em>. Only verified token counts belong in <code>days</code>; monetary balances, credits, percentages, and request quotas stay in <code>balances</code>.</p>
           <pre><code>{
   "version": 1,
   "provider": "deepseek",
@@ -263,12 +264,12 @@
 
   <footer class="site-footer">
     <div class="container footer-row">
-      <div><strong>TokenAtlas</strong> (<code>Xzhisan/TokenAtlas</code>) · MIT License</div>
+      <div><strong>TPT</strong> · The Path of Tokens · MIT License</div>
       <div class="footer-links">
         <a href="./">Home</a>
         <a href="./zh/" hreflang="zh-CN">简体中文</a>
         <a href="./llms.txt">llms.txt</a>
-        <a href="https://github.com/Xzhisan/TokenAtlas" rel="noopener">GitHub</a>
+        <a href="https://github.com/Xzhisan/ThePathOfTokens" rel="noopener">GitHub</a>
       </div>
     </div>
   </footer>

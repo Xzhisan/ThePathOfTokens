@@ -1,6 +1,6 @@
 # 我的 AI 使用报告 · 长图文案模板
 
-这是一张 1080 × 4800 的中文长图。读者沿着累计曲线，依次看到用量来源、模型偏好、单日纪录、使用习惯和近期变化。App 在本机用 Swift 计算指标并绘图。下面的文案骨架可单独复制，用来编辑标题、说明或分享配文。[查看虚构数据生成的样张](images/tokenatlas-overview-demo.png)
+这是一张 1080 × 4800 的中文长图。读者沿着累计曲线，依次看到用量来源、模型偏好、单日纪录、使用习惯和近期变化。App 在本机用 Swift 计算指标并绘图。下面的文案骨架可单独复制，用来编辑标题、说明或分享配文。[查看虚构数据生成的样张](assets/tpt-overview.png)
 
 ## 可复制的文案骨架
 
@@ -40,8 +40,8 @@
 近七天共 {近七天用量} Token，{与前七天的比较}。今天的用量截至快照时刻。
 累计 Token 构成 · 普通输入 {占比}，缓存读取 {占比}，输出 {占比}，未分类 {占比}。
 
-TokenAtlas · 本机已计量用量 · UTC+8
-https://github.com/Xzhisan/TokenAtlas
+TPT · 本机已计量用量 · UTC+8
+https://github.com/Xzhisan/ThePathOfTokens
 （图底二维码使用同一地址）
 ```
 
@@ -63,7 +63,7 @@ https://github.com/Xzhisan/TokenAtlas
 
 ```sh
 swiftc -module-cache-path "${TMPDIR:-/tmp}/tokenatlas-module-cache" \
-  -D POSTER_MATH_TEST work/phone/UsageRarity.swift \
+  -D POSTER_MATH_TEST work/phone/UsageRarity.swift work/phone/UsageInsights.swift \
   work/phone/SharePosterData.swift work/phone/SharePosterRenderer.swift \
   examples/RenderOverview.swift -o /tmp/tokenatlas-overview
 /tmp/tokenatlas-overview /tmp/tokenatlas-overview.png

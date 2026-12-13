@@ -83,7 +83,7 @@ def read_reports(paths, user_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--user-id', required=True, help='Devin auth UID to select from the report')
-    parser.add_argument('--output', required=True, type=Path, help='TokenAtlas report output, e.g. devin.json')
+    parser.add_argument('--output', required=True, type=Path, help='TPT report output, e.g. devin.json')
     parser.add_argument('reports', nargs='+', type=Path, help='Complete daily v2 consumption JSON reports')
     args = parser.parse_args()
     try:

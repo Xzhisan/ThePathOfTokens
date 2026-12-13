@@ -1,4 +1,4 @@
-# TokenAtlas (https://xzhisan.github.io/TokenAtlas/)
+# TPT (https://xzhisan.github.io/ThePathOfTokens/)
 # Allow traditional search engines and AI search crawlers to index public documentation.
 
 User-agent: *
@@ -25,5 +25,5 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://xzhisan.github.io/TokenAtlas/sitemap.xml
-# LLM-friendly documentation summary: https://xzhisan.github.io/TokenAtlas/llms.txt
+Sitemap: https://xzhisan.github.io/ThePathOfTokens/sitemap.xml
+# LLM-friendly documentation summary: https://xzhisan.github.io/ThePathOfTokens/llms.txt

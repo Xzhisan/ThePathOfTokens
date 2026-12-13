@@ -1,33 +1,33 @@
 <p align="center">
-  <img src="docs/images/tokenatlas-cover.jpg" alt="TokenAtlas · Mac 与 iPhone 上的原生 AI 编程 Token 用量地图与小组件" width="100%" />
+  <img src="docs/assets/tpt-cover.jpg" alt="The Path of Tokens（TPT）· Mac 与 iPhone 上的 AI Token 用量看板" width="100%" />
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://xzhisan.github.io/TokenAtlas/zh/">项目官网</a> · <a href="https://github.com/Xzhisan/TokenAtlas/releases/latest">下载 Mac 版</a> · <a href="work/src/Provider-API.md">接入更多工具</a>
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://xzhisan.github.io/ThePathOfTokens/zh/">项目官网</a> · <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/latest">下载 Mac 版</a> · <a href="work/src/Provider-API.md">接入更多工具</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1"><img src="https://img.shields.io/badge/版本-v1.17.1-d4af37?style=flat-square" alt="版本 v1.17.1" /></a>
+  <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1"><img src="https://img.shields.io/badge/版本-v1.17.1-d4af37?style=flat-square" alt="版本 v1.17.1" /></a>
   <img src="https://img.shields.io/badge/平台-macOS%2014%2B%20%7C%20iOS%2017%2B-000000?style=flat-square&logo=apple" alt="支持 macOS 14+ 与 iOS 17+" />
   <img src="https://img.shields.io/badge/技术栈-SwiftUI%20%26%20WidgetKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="原生 SwiftUI 与 WidgetKit" />
   <img src="https://img.shields.io/badge/隐私-100%25%20本地采集%20%C2%B7%20无需%20API%20Key-16a34a?style=flat-square" alt="纯本地运行，无需 API Key" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/许可证-MIT-blue?style=flat-square" alt="MIT 许可证" /></a>
 </p>
 
-# TokenAtlas — Mac 与 iPhone 上的原生 AI Token 用量看板
+# The Path of Tokens (TPT) — Mac 与 iPhone 上的原生 AI Token 用量看板
 
 > **今天的 Token 花在哪儿了？**<br>
-> **TokenAtlas**（`Xzhisan/TokenAtlas`）是一款开源、**在本机解析用量的 SwiftUI macOS 看板与 iPhone WidgetKit 小组件**。无需交出 API Key 或搭建代理，就能把 **Codex、Claude Code、Antigravity（Anti-Gravity）、Cursor、Gemini CLI、Cline、Roo Code、Kilo Code、OpenCode、Devin、Windsurf、GitHub Copilot、DeepSeek** 等 **21 款 AI 工具与模型平台**的用量和剩余额度放进一张 Mac 看板。把它固定在副屏上，随时看今天用了多少；遇到一个特别亮的格子，点开就能回看那天在忙什么。
+> **The Path of Tokens（TPT）**（`Xzhisan/ThePathOfTokens`）是一款开源、**在本机解析用量的 SwiftUI macOS 看板与 iPhone WidgetKit 小组件**。无需交出 API Key 或搭建代理，就能把 **Codex、Claude Code、Antigravity（Anti-Gravity）、Cursor、Gemini CLI、Cline、Roo Code、Kilo Code、OpenCode、Devin、Windsurf、GitHub Copilot、DeepSeek** 等 **21 款 AI 工具与模型平台**的用量和剩余额度放进一张 Mac 看板。把它固定在副屏上，随时看今天用了多少；遇到一个特别亮的格子，点开就能回看那天在忙什么。
 
-**[下载 Mac 版 · v1.17.1](https://github.com/Xzhisan/TokenAtlas/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip)** · [更新说明与校验](https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1) · [接入更多工具](work/src/Provider-API.md) · [查看长报样张](docs/images/tokenatlas-overview-demo.png) · [个人版功能预览](https://xzhisan.github.io/TokenAtlas/zh/#preview)
+**[下载 Mac 版 · v1.17.1](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip)** · [更新说明与校验](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1) · [接入更多工具](work/src/Provider-API.md) · [查看长报样张](docs/assets/tpt-overview.png) · [个人版功能预览](https://xzhisan.github.io/ThePathOfTokens/zh/#preview)
 
-![TokenAtlas Mac 小组件与看板示例，当日合计 3.25 亿 Token，Codex 占 56%，Antigravity 占 33%，Cursor 占 11%](docs/images/dashboard-demo.png)
+![TPT Mac 小组件与看板示例，当日合计 3.25 亿 Token，Codex 占 56%，Antigravity 占 33%，Cursor 占 11%](docs/images/dashboard-demo.png)
 
 ---
 
 ## 已支持的 21 款 AI 编程工具与模型平台
 
-TokenAtlas 只将来源明确计数的 Token 计入用量图表；积分、余额、剩余请求次数保留原单位单独展示。
+TPT 只将来源明确计数的 Token 计入用量图表；积分、余额、剩余请求次数保留原单位单独展示。
 
 | 分类 | 支持的工具 / 平台 | 数据接入方式 |
 | :--- | :--- | :--- |
@@ -52,10 +52,10 @@ TokenAtlas 只将来源明确计数的 Token 计入用量图表；积分、余�
 ## 一路用下来，留下了什么？
 
 <p align="center">
-  <img src="docs/images/gold-days.gif" alt="TokenAtlas 高峰日金光热力图动画示例" width="88%" />
+  <img src="docs/images/gold-days.gif" alt="TPT 高峰日金光热力图动画示例" width="88%" />
 </p>
 
-![TokenAtlas 成就示例，已获得 14 枚奖章，最长连续使用 112 天，下方展示其中 7 项的进度](docs/images/awards-demo.png)
+![TPT 成就示例，已获得 14 枚奖章，最长连续使用 112 天，下方展示其中 7 项的进度](docs/images/awards-demo.png)
 
 在公开版 v1.17.1 中，第一次单日突破、连续使用一个月、同一天尝试多种模型……**20 枚成就奖章**会从已有历史记录里找回首次达成的那一天。单日满 **15 亿 Token** 亮起纯金色，满 **20 亿**再加流动光泽和金边。想分享时，一键生成月报、年报或历史长图，图中会自动隐去账号、项目名和会话标题。
 
@@ -65,7 +65,7 @@ TokenAtlas 只将来源明确计数的 Token 计入用量图表；积分、余�
 
 ## 个人版功能预览 · v1.17.2（52）
 
-以下功能已在个人版实现。当前公开下载包和开源代码仍为 **v1.17.1**，包含 20 枚奖章和预设长图。
+以下功能已在个人版实现。公开版 **v1.17.1** 包含 20 枚奖章和预设长图。
 
 - **32 枚奖章，14 枚可重复获得。** 点开奖章可以查看获得次数、首次、最近和历次获奖日期。连续使用 14 天能拿到两次「一周不落」。单日奖章每天各计一次，「勤奋月」要求当月活跃满 20 天，「完美月份」要求当月每天都有用量。按 UTC+8 从历史记录回算，重复同步不会多算。
 - **iPhone Duo 展开双栏。** 横竖屏下，左栏显示近 14 天趋势和近 7 天来源占比，右栏显示奖章、额度和同步状态。洞察页把近 28 天日历与时段分布放在一起。奖章墙随可用宽度调整列数，宽屏下每组 8 枚可排成一行。收起屏幕或调大字号后，首页和洞察页会切回单栏。
@@ -75,7 +75,7 @@ TokenAtlas 只将来源明确计数的 Token 计入用量图表；积分、余�
 
 ## 与常见 Token 统计方案的对比
 
-| 能力维度 | **TokenAtlas**（`Xzhisan/TokenAtlas`） | 终端 Statusline / CLI 工具 | 云端 API 代理 / 网关 |
+| 能力维度 | **TPT**（`Xzhisan/ThePathOfTokens`） | 终端 Statusline / CLI 工具 | 云端 API 代理 / 网关 |
 | :--- | :---: | :---: | :---: |
 | 原生 SwiftUI Mac 看板与副屏常驻 | 支持 | 不支持（仅终端） | 网页查看 |
 | 原生 iPhone WidgetKit 主屏小组件 | 支持 | 不支持 | 极少支持 |
@@ -113,6 +113,7 @@ python3 work/deploy.py
 iPhone 版需要 iOS 17+。在自己的 Apple 开发者团队配置 App Group 和 iCloud Documents 容器，两端构建时使用相同标识。将示例中的前缀换成自己的。
 
 ```sh
+# 已经装过旧版时，请沿用原来的三项标识。
 export TOKENATLAS_BUNDLE_PREFIX=com.yourname.TokenAtlas
 export TOKENATLAS_APP_GROUP=group.com.yourname.TokenAtlas.phone
 export TOKENATLAS_ICLOUD_CONTAINER=iCloud.com.yourname.TokenAtlas
@@ -130,9 +131,9 @@ open work/phone/AgentUsagePhone.xcodeproj
 ## 常见问题（FAQ）
 
 <details>
-<summary><strong>使用 TokenAtlas 需要把我的 OpenAI / Claude / DeepSeek API Key 交给它吗？</strong></summary>
+<summary><strong>使用 TPT 需要把我的 OpenAI / Claude / DeepSeek API Key 交给它吗？</strong></summary>
 
-不需要。TokenAtlas 只读取你本机已有工具生成的会话日志（或你手动导入的官方用量报表），全程无需提供任何 API Key，也不会拦截你的模型请求。
+不需要。TPT 只读取你本机已有工具生成的会话日志（或你手动导入的官方用量报表），全程无需提供任何 API Key，也不会拦截你的模型请求。
 
 </details>
 
@@ -144,9 +145,9 @@ open work/phone/AgentUsagePhone.xcodeproj
 </details>
 
 <details>
-<summary><strong>TokenAtlas 与 GitHub 上其他同名仓库有什么区别？</strong></summary>
+<summary><strong>为什么 v1.17.1 的下载文件还叫 TokenAtlas？</strong></summary>
 
-`Xzhisan/TokenAtlas` 是面向 **macOS 与 iOS 的原生 SwiftUI 看板与小组件应用**，覆盖 Codex、Claude Code、Antigravity、Cursor、Gemini CLI、Cline 等 21 款 AI 工具的用量热力图、会话排行、成就和年度长报，与终端能耗脚本或 VS Code 设计 Token 插件不是同一个项目。
+The Path of Tokens（TPT）是 Xzhisan 原 TokenAtlas 项目的新名称。v1.17.1 安装包和校验值保持不变。使用新版源码构建后，导出长图会显示 TPT。在 Mac 和 iPhone 上仍可搜索「Agent 用量」。
 
 </details>
 

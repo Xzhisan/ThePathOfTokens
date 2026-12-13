@@ -20,13 +20,13 @@ Codex 在「多账号…」中管理独立目录。其他来源旁的「数据�
 | 来源 ID | 默认位置与计量范围 |
 | --- | --- |
 | `opencode` | 默认读取 `~/.local/share/opencode/opencode.db`，支持 `OPENCODE_DB`、`XDG_DATA_HOME` 及手选数据库。兼容旧 `storage/message` 下的消息和步骤、SQLite 的消息及步骤，以及新版用量事件。[OpenCode CLI](https://opencode.ai/docs/cli/) |
-| `kilocode` | 读取现代 Kilo CLI 与 IDE 共用的 `~/.local/share/kilo/kilo.db`，也支持 `KILO_DB` 和 `XDG_DATA_HOME`。旧 Kilo 扩展可读取下述任务文件。旧任务记录与新数据库在同一天均有实测用量时会合计。Kilo 迁移后，若旧记录已经删除且从未被 TokenAtlas 收录，复制到新版的会话文本无法补回旧 Token。[Kilo 会话存储](https://kilo.ai/docs/code-with-ai/agents/session-history) · [官方迁移代码](https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-vscode/src/legacy-migration/sessions/lib/messages.ts) |
+| `kilocode` | 读取现代 Kilo CLI 与 IDE 共用的 `~/.local/share/kilo/kilo.db`，也支持 `KILO_DB` 和 `XDG_DATA_HOME`。旧 Kilo 扩展可读取下述任务文件。旧任务记录与新数据库在同一天均有实测用量时会合计。Kilo 迁移后，若旧记录已经删除且从未被 TPT 收录，复制到新版的会话文本无法补回旧 Token。[Kilo 会话存储](https://kilo.ai/docs/code-with-ai/agents/session-history) · [官方迁移代码](https://github.com/Kilo-Org/kilocode/blob/main/packages/kilo-vscode/src/legacy-migration/sessions/lib/messages.ts) |
 | `cline`、`roocode`、`kilocode` | 在支持的 VS Code 系编辑器中读取 `User/globalStorage/<扩展 ID>/tasks/<任务>/ui_messages.json`，也检查 `User/profiles/<配置 ID>/globalStorage`。可手选任务目录或文件。只汇总有用量的 API 请求，未附模型 ID 的请求列作「未注明模型」。[Roo Code 消息字段](https://github.com/RooCodeInc/Roo-Code/blob/main/packages/types/src/message.ts) |
 | `cline` | Cline CLI、桌面和 SDK 另支持 `~/.cline/data/sessions/<会话>/<会话>.messages.json`。可选择其他位置的会话目录或文件。[Cline 消息格式](https://github.com/cline/cline/blob/main/sdk/packages/core/docs/messages-contract-v1.md) |
 
 ### 已保存的用量文件怎么接入
 
-打开对应来源的「数据位置…」会持续读取你选择的文件。「导入用量或额度…」用于一次性保存官方用量报表、Cursor CSV 或标准提供方 JSON。点主窗口右上角的刷新按钮可立即重新读取。以下步骤使用你已有的文件，接入过程无需把 API 密钥交给 TokenAtlas。
+打开对应来源的「数据位置…」会持续读取你选择的文件。「导入用量或额度…」用于一次性保存官方用量报表、Cursor CSV 或标准提供方 JSON。点主窗口右上角的刷新按钮可立即重新读取。以下步骤使用你已有的文件，接入过程无需把 API 密钥交给 TPT。
 
 | 来源 ID | 文件及步骤 | 日期、用量和覆盖范围 |
 | --- | --- | --- |

@@ -1,14 +1,14 @@
-# TokenAtlas
+# The Path of Tokens (TPT)
 
 > Native macOS (SwiftUI) and iOS (WidgetKit) dashboard to track AI coding token usage, cache vs. output breakdown, remaining quotas, and session insights across 21 AI coding tools and model providers — 100% local, zero API keys, open-source (MIT).
 
 ## Entity Disambiguation
 
-- **Canonical Repository**: https://github.com/Xzhisan/TokenAtlas
-- **Official Website**: https://xzhisan.github.io/TokenAtlas/
+- **Canonical Repository**: https://github.com/Xzhisan/ThePathOfTokens
+- **Official Website**: https://xzhisan.github.io/ThePathOfTokens/
 - **Author**: Xzhisan
 - **What it IS**: An open-source native SwiftUI macOS 14+ (Apple Silicon) desktop dashboard and iOS 17+ WidgetKit companion app for developers using multiple AI coding agents and IDEs.
-- **What it is NOT**: Unrelated to CLI-only energy monitors (e.g., `Magnus-Gille/tokenatlas`), VS Code design-token editors (`chrisgriffin/token-atlas`), or 3D LLM vocabulary visualizers (`Ivansost/Token-Atlas`).
+- **Project identity**: The Path of Tokens (TPT) is the current name of Xzhisan’s Mac and iPhone app, previously called TokenAtlas. The v1.17.1 ZIP keeps its original filename and checksum. New builds label exported images TPT. The Apple app name remains Agent 用量.
 
 ## Public capabilities — v1.17.1
 
@@ -21,20 +21,20 @@
 
 ## Private build preview — v1.17.2 (52)
 
-The public release and repository still cover v1.17.1 with 20 badges and preset reports. The following features are only in a private build.
+The public v1.17.1 release includes 20 badges and preset reports. The following features are only in a private build.
 
 - 32 badges, 14 repeatable. Each shows an earn count and the dates it was earned. Replaying identical history does not increase counts.
 - iPhone Duo adapts the dashboard and Insights to two columns when unfolded, in portrait and landscape.
 - Custom 1080-pixel-wide PNG reports support nine selectable sections for all-time history and ten for monthly or annual reports. Preview and save to Photos or Files.
-- [Preview details](https://xzhisan.github.io/TokenAtlas/#preview)
+- [Preview details](https://xzhisan.github.io/ThePathOfTokens/#preview)
 
 ## Key Links
 
-- [Homepage (English)](https://xzhisan.github.io/TokenAtlas/)
-- [Homepage (Simplified Chinese)](https://xzhisan.github.io/TokenAtlas/zh/)
-- [Supported AI Tools & Local Paths](https://xzhisan.github.io/TokenAtlas/supported-tools.html)
-- [Full Machine-Readable Reference](https://xzhisan.github.io/TokenAtlas/llms-full.txt)
-- [GitHub Repository](https://github.com/Xzhisan/TokenAtlas)
-- [Latest Release (v1.17.1)](https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1)
-- [Provider API v1 Documentation](https://github.com/Xzhisan/TokenAtlas/blob/main/work/src/Provider-API.md)
-- [Usage Insights & Privacy Specification](https://github.com/Xzhisan/TokenAtlas/blob/main/docs/usage-insights.md)
+- [Homepage (English)](https://xzhisan.github.io/ThePathOfTokens/)
+- [Homepage (Simplified Chinese)](https://xzhisan.github.io/ThePathOfTokens/zh/)
+- [Supported AI Tools & Local Paths](https://xzhisan.github.io/ThePathOfTokens/supported-tools.html)
+- [Full Machine-Readable Reference](https://xzhisan.github.io/ThePathOfTokens/llms-full.txt)
+- [GitHub Repository](https://github.com/Xzhisan/ThePathOfTokens)
+- [Latest Release (v1.17.1)](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1)
+- [Provider API v1 Documentation](https://github.com/Xzhisan/ThePathOfTokens/blob/main/work/src/Provider-API.md)
+- [Usage Insights & Privacy Specification](https://github.com/Xzhisan/ThePathOfTokens/blob/main/docs/usage-insights.md)

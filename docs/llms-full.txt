@@ -1,14 +1,14 @@
-# TokenAtlas — Full Technical Reference for AI Assistants & Crawlers
+# The Path of Tokens (TPT) — Full Technical Reference for AI Assistants & Crawlers
 
 ## Identity & Disambiguation
-- **Name**: TokenAtlas (macOS app bundle: `Agent用量.app`)
-- **Repository**: https://github.com/Xzhisan/TokenAtlas
-- **Website**: https://xzhisan.github.io/TokenAtlas/
+- **Name**: The Path of Tokens (TPT). Search for Agent 用量 on Apple devices (macOS app bundle: `Agent用量.app`)
+- **Repository**: https://github.com/Xzhisan/ThePathOfTokens
+- **Website**: https://xzhisan.github.io/ThePathOfTokens/
 - **License**: MIT
 - **Latest Version**: v1.17.1 (released 2026-12-13)
 - **Platforms**: macOS 14+ on Apple Silicon (`arm64`); iOS 17+ WidgetKit companion (built from source with user's Apple Developer team)
 - **Language / Stack**: Swift, SwiftUI, WidgetKit, Python 3 (`/usr/bin/python3` for local log collectors)
-- **Disambiguation**: `Xzhisan/TokenAtlas` is a native SwiftUI macOS & iOS AI token usage dashboard and widget app. It is distinct from terminal statusline energy monitors (`Magnus-Gille/tokenatlas`), VS Code design-token editors (`chrisgriffin/token-atlas`), and 3D vocabulary visualizers (`Ivansost/Token-Atlas`).
+- **Project identity**: The Path of Tokens (TPT) is the current name of Xzhisan’s Mac and iPhone app, previously called TokenAtlas. The v1.17.1 ZIP keeps its original filename and checksum. New builds label exported images TPT. The Apple app name remains Agent 用量.
 
 ## Problem Solved
 Developers working across multiple AI coding tools (Codex, Claude Code, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, GitHub Copilot, etc.) lack a single privacy-safe place to see how many tokens they spent today, which models and sessions drove spikes, how much volume is repeated cache reads vs. actual output, and how quickly subscription quotas are burning.
@@ -60,7 +60,7 @@ Developers working across multiple AI coding tools (Codex, Claude Code, Antigrav
 
 ## Private build preview — v1.17.2 (52)
 
-These changes are exclusive to a private build. The public source and download still cover v1.17.1, with the 20 badges described above.
+These changes are exclusive to a private build. The public v1.17.1 release includes the 20 badges described above.
 
 ### 32 badges across four groups of eight
 The 14 repeatable badges are counted from dated usage in UTC+8. Each badge shows its count, first and latest dates and full award history. Replay after an import or correction recomputes dates and counts. Syncing identical history does not add awards.
@@ -84,6 +84,6 @@ Choose any combination of nine all-time sections in a fixed reading order. These
 - Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles.
 
 ## Installation
-- **Prebuilt macOS (Apple Silicon, macOS 14+)**: Download `TokenAtlas-1.17.1-macOS-arm64.zip` from https://github.com/Xzhisan/TokenAtlas/releases/tag/v1.17.1, verify with `SHA256SUMS.txt`, unzip, and move `Agent用量.app` to `/Applications`. (Local ad-hoc signature; not Apple notarized.)
+- **Prebuilt macOS (Apple Silicon, macOS 14+)**: Download `TokenAtlas-1.17.1-macOS-arm64.zip` from https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1, verify with `SHA256SUMS.txt`, unzip, and move `Agent用量.app` to `/Applications`. (Local ad-hoc signature; not Apple notarized.)
 - **From Source**: `brew install zstd && python3 work/deploy.py`
 - **iOS Companion & iCloud Sync**: Configure `TOKENATLAS_BUNDLE_PREFIX`, `TOKENATLAS_APP_GROUP`, and `TOKENATLAS_ICLOUD_CONTAINER`, then run `python3 work/deploy.py` and `python3 work/make_phone_project.py`.

@@ -252,7 +252,7 @@ def main():
     parser.add_argument('--login', required=True, help='GitHub username whose usage should be read')
     parser.add_argument('--billing', action='store_true',
                         help='Read the AI usage CSV or personal daily billing API response instead of usage metrics')
-    parser.add_argument('--output', required=True, type=Path, help='TokenAtlas report output, e.g. copilot.json')
+    parser.add_argument('--output', required=True, type=Path, help='TPT report output, e.g. copilot.json')
     parser.add_argument('reports', nargs='+', type=Path, help='Reports from the selected GitHub source')
     args = parser.parse_args()
     try:
