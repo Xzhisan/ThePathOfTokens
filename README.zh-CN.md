@@ -95,6 +95,8 @@ TPT 只将来源明确计数的 Token 计入用量图表；积分、余额、剩
 
 在多台 Mac 上开启同一 iCloud 账号的设备同步，即可切换单机或合计。iPhone 小组件把当日和累计用量放在一起，需自行构建安装。同步和分享范围见[设备与隐私](docs/usage-insights.md#设备与隐私)。
 
+**Herdr 工位用量（Mac 实验功能）** 可在此分支的源码构建版中使用。在「数据来源 → Herdr 工位用量…」开启本机统计。连续两次核对后，可以按工作区和工位查看新增用量。功能默认关闭，关联记录仅存本机，原有 Token 总量保持不变。[查看关联条件与限制](work/src/Provider-API.md#herdr)
+
 <details>
 <summary>从源码构建 Mac 版</summary>
 

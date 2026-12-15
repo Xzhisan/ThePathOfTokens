@@ -137,6 +137,7 @@ struct SourceSettings:View {
     let snap:Snapshot?, refresh:()->Void
     @Environment(\.dismiss) private var dismiss
     @State private var showCatalog = false
+    @State private var showHerdr = false
     @State private var running = RunningAgentApps.current()
 
     private func providerRow(_ provider: PlatformID, activity: SourceActivity? = nil) -> some View {
@@ -192,7 +193,13 @@ struct SourceSettings:View {
         let cursorDates = Set(snap?.sourceMetrics?.cursorActiveDates ?? [])
             .filter { Calendar8.validDay($0, through: today) }.sorted()
         return VStack(alignment:.leading,spacing:12) {
-            HStack {Text("数据来源").font(.title2.bold());Spacer();Button("完成"){dismiss()}}
+            HStack {
+                Text("数据来源").font(.title2.bold())
+                Spacer()
+                Button("Herdr 工位用量…") { showHerdr = true }
+                    .accessibilityIdentifier("herdr.settings")
+                Button("完成"){dismiss()}
+            }
             if let issues = snap?.relevantAdapterIssues, !issues.isEmpty {
                 Text(issues.joined(separator: " · ")).font(.caption).foregroundStyle(Ink.warm)
             }
@@ -251,6 +258,7 @@ struct SourceSettings:View {
             }
             if !state.message.isEmpty {Text(state.message).font(.caption)}
         }.padding(20).frame(width: 540, height: 535)
+        .sheet(isPresented: $showHerdr) { HerdrUsageSheet(updated: snap?.updated) }
         .sheet(item: $state.editingProvider) { provider in
             if provider == .codex { CodexAccountSettings(state: state, paths: snap?.sourceDiscovery?["codex"]?.paths ?? [], refresh: refresh) }
             else { SourceLocations(provider: provider, discovery: snap?.sourceDiscovery?[provider.rawValue], state: state, refresh: refresh) }

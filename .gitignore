@@ -33,3 +33,5 @@ AgentUsage.receipt.json
 AgentUsage.firstScreen.json
 leaderboard-private.json
 leaderboard-status.json
+herdr-local.json
+.herdr-*

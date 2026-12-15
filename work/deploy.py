@@ -96,7 +96,7 @@ def build_app(build_dir, prefix, cloud):
         shared = [WORK / "phone" / (name + ".swift") for name in (
             "UsageInsights", "UsageRarity", "PhoneSync", "SharePosterData", "SharePosterRenderer", "SharePosterExport", "AtlasAwards", "AwardGallery"
         )]
-        host_sources = [SRC / (name + ".swift") for name in ["Host", *COMMON, "SourceSettings", "Leaderboard", "WidgetDelivery"]]
+        host_sources = [SRC / (name + ".swift") for name in ["Host", *COMMON, "SourceSettings", "HerdrUsage", "Leaderboard", "WidgetDelivery"]]
         compile_swift(host_sources + shared, contents / "MacOS/TokenAtlas", architecture, cache)
         helper_sources = [SRC / (name + ".swift") for name in ["Desktop", "CardPlacement", *COMMON]]
         compile_swift(helper_sources + shared, helper_contents / "MacOS/UsageDesktop", architecture, cache)
@@ -133,7 +133,7 @@ def build_app(build_dir, prefix, cloud):
         shutil.copyfile(WORK / "macos/AgentUsage.icns", resources / "AgentUsage.icns")
         for name in ["collect.py", "atlas_insights.py", "providers.py", "discovery.py", "local_usage.py", "codex_quota.py", "live_quota.py",
                      "codex_activity.py", "codex_desktop_usage.py", "work_coverage.py", "quota_history.py",
-                     "session_ranks.py", "anti_models.py", "community.py", "api_response_usage.py", "ark_usage.py",
+                     "session_ranks.py", "herdr_usage.py", "herdr_source.py", "anti_models.py", "community.py", "api_response_usage.py", "ark_usage.py",
                      "tokenhub_usage.py", "workbuddy_usage.py", "vscode_agent_usage.py", "opencode_usage.py",
                      "copilot_usage.py", "devin_usage.py", "Provider-API.md"]:
             shutil.copyfile(SRC / name, resources / name)

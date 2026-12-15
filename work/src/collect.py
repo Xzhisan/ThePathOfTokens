@@ -102,7 +102,7 @@ def add_parts(state, day, values, amount):
     for i, value in enumerate(values):
         bucket[i] += value
 
-def codex(path, offset, state, scan, *, on_meter=None):
+def codex(path, offset, state, scan, *, on_meter=None, on_usage=None):
     # Child forks may start with inherited cumulative usage. Bill the first fresh event's last usage.
     last = state.get('last')
     pending = state.get('pendingIncrements',0)
@@ -165,6 +165,11 @@ def codex(path, offset, state, scan, *, on_meter=None):
                     add_parts(state, day, detail, amount)
                     atlas_insights.meter(state, instant, label, amount, detail)
                     state['meterTime'] = max(state.get('meterTime',0), instant.timestamp())
+                    # Only an exact, fresh checkpoint. A reset, inherited usage or
+                    # catch-up delta may cover time before the observed interval.
+                    if (on_usage and last is not None and cumulative is not None and cumulative > last
+                            and not pending and amount == increment):
+                        on_usage(instant, cumulative, amount)
                 if cumulative is not None:
                     pending = max(0, pending - (cumulative-last)) if last is not None and cumulative>=last else 0
                     last, previous_parts = cumulative, totals
@@ -178,7 +183,7 @@ def codex(path, offset, state, scan, *, on_meter=None):
     state['lastParts'] = previous_parts
     return end
 
-def anti(path, offset, state, track_models=False):
+def anti(path, offset, state, track_models=False, *, on_usage=None):
     days = state.setdefault('days', {})
     events = state.setdefault('times', [])
     today = dt.datetime.now(ZONE).date().isoformat()
@@ -216,6 +221,8 @@ def anti(path, offset, state, track_models=False):
                     events.append([int(instant.timestamp()*1000), amount])
                     atlas_insights.meter(state,instant,fallback,amount,token_parts(d))
                     state['meterTime'] = max(state.get('meterTime',0),instant.timestamp())
+                    if on_usage and type(step) is int and step >= 0:
+                        on_usage(instant, step, amount)
             except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 # Only complete lines reach here. Leave partial writes for the next pass.
                 state['badRows'] = state.get('badRows',0)+1
@@ -436,6 +443,7 @@ def aggregate(db, snapshot, report_data, issues, remaining, available, extension
     slim['quotaTracks'] = {key:[dict(track,points=track['points'][-3:]) for track in rows]
                            for key,rows in result.get('quotaTracks',{}).items()}
     atomic(snapshot.with_name('panel.json'),slim)
+    return result['days'], result.get('extraDays', {}).get('claude', {})
 
 def collect(state_dir, scan, force_quotas=False, *, local_only=False, wait=False):
     state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -451,6 +459,13 @@ def collect(state_dir, scan, force_quotas=False, *, local_only=False, wait=False
             collect_locked(state_dir, scan, quotas, sources, local_only=local_only)
 
 def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
+    observer = None
+    try:
+        if (state_dir / 'herdr-local.json').is_file():
+            from herdr_usage import start
+            observer = start(state_dir)
+    except (OSError, ImportError):
+        pass  # A broken optional installation must not interrupt native accounting.
     db = sqlite3.connect(state_dir/'index-v2.sqlite')
     db.execute('CREATE TABLE IF NOT EXISTS files (key TEXT PRIMARY KEY,source TEXT,path TEXT,ino INTEGER,size INTEGER,mtime INTEGER,offset INTEGER,mark TEXT,data TEXT)')
     db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value INTEGER)')
@@ -484,7 +499,8 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
                (opencode_usage.collect, sources.agent_roots)]
     for read, roots in readers:
         reader_activity = {}
-        amounts, paths, warnings = read(HOME, state_dir, roots, activity_days=reader_activity)
+        options = {'on_claude': observer.claude} if observer and read is local_usage.collect else {}
+        amounts, paths, warnings = read(HOME, state_dir, roots, activity_days=reader_activity, **options)
         issues.extend(warnings)
         for platform, day in reader_activity.items():
             native_activity_days[platform] = max(native_activity_days.get(platform, ''), day)
@@ -537,11 +553,12 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
                                                 native_days=local_days, evidence=evidence, legacy_imports=old_imports)
             extensions['lastActivityDays'] = native_activity_days
             extensions['workActivityWithoutTokens'] = work_coverage.unmetered(HOME, db, roots=codex_roots) if have_coverage else {}
-        aggregate(db, snap, rep, issues, remaining, available, extensions, titles,
-                  desktop_usage=desktop_usage, activity=unmetered, lookup=lookup)
+        totals = aggregate(db, snap, rep, issues, remaining, available, extensions, titles,
+                           desktop_usage=desktop_usage, activity=unmetered, lookup=lookup)
         if migrate:
             db.execute("INSERT OR IGNORE INTO settings VALUES('usage-retention-v1',1)")
         db.commit()
+        return totals
     now = time.time()
     check = db.execute("SELECT value FROM settings WHERE key='full'").fetchone()
     # Validate byte checkpoints four times per 24 h, including unchanged plain logs.
@@ -579,10 +596,12 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
                   and stat.st_size > prev[2] and boundary(path,prev[4])==prev[5]):
                 offset = prev[4]
                 state = json.loads(db.execute('SELECT data FROM files WHERE key=?',(key,)).fetchone()[0])
+            on_usage = observer.for_file(key) if observer and offset else None
             if src == 'codex':
-                end = codex(path, offset, state, scan)
+                end = codex(path, offset, state, scan, on_usage=on_usage)
             else:
-                end = anti(path, offset, state, track_models=session_ranks.session_id(key) is not None)
+                end = anti(path, offset, state, track_models=session_ranks.session_id(key) is not None,
+                           on_usage=on_usage)
                 state['modelIndexOffset'] = end
             if not offset or state.get('insightVersion') == 1:
                 state['insightVersion'] = 1
@@ -601,7 +620,9 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
     if reconcile and not issues:
         db.execute("INSERT OR REPLACE INTO settings VALUES('full',?)",(int(now),))
     db.commit()
-    publish(0)
+    totals = publish(0)
+    if observer:
+        observer.finish(HOME, totals, complete=not issues)
     # Publish local counts immediately, then each official reply as it arrives.
     for completed in quotas.completions():
         if completed in quotas.jobs:

@@ -114,6 +114,8 @@ These features are in a private build. The public **v1.17.1** release has 20 bad
 
 ### Option 2: Build macOS App from Source
 
+**Herdr pane usage (Mac, experimental)** is available in this branch's source build. Open **Data Sources → Herdr 工位用量…** and turn on local tracking. TPT groups newly metered usage by workspace and pane when two consecutive samples agree. This adds no tokens to your totals. The feature is off by default and keeps its own records on this Mac. [Matching rules and limitations](work/src/Provider-API.md#herdr)
+
 <details>
 <summary>Build instructions (Xcode + Python 3 + Homebrew)</summary>
 

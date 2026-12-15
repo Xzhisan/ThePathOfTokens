@@ -226,7 +226,7 @@ def discover(home, custom, issues):
     return files, evidence
 
 
-def jsonl(stream, start, provider, session):
+def jsonl(stream, start, provider, session, *, include_session=False):
     stream.seek(start)
     offset = start
     for line in stream:
@@ -260,7 +260,10 @@ def jsonl(stream, start, provider, session):
             payload = row.get('message') if isinstance(row.get('message'), dict) else row
             event = observation(provider, payload, session)
         if event:
-            yield event
+            if include_session and provider == 'claude' and line.endswith(b'\n'):
+                yield (*event, row.get("sessionId"), row.get("timestamp"))
+            else:
+                yield event
     return offset, session
 
 
@@ -298,9 +301,10 @@ def store_event(db, key, provider, row, modified):
     new_day, new_model, new_tokens = current
     db.execute('''INSERT INTO summary VALUES (?,?,?,?) ON CONFLICT(provider,day,model)
                   DO UPDATE SET tokens=summary.tokens+excluded.tokens''', (provider,new_day,new_model,new_tokens))
+    return previous is None
 
 
-def update_file(db, key, provider, path, stamp, old, today):
+def update_file(db, key, provider, path, stamp, old, today, on_claude=None):
     with path.open('rb') as stream:
         initial = os.fstat(stream.fileno())
         live = (initial.st_dev, initial.st_ino, initial.st_size, initial.st_mtime_ns)
@@ -320,7 +324,10 @@ def update_file(db, key, provider, path, stamp, old, today):
         only_activity = old is not None and old[:4] == stamp and old[7] is None
         latest = (old[7] or '') if old else ''
         if path.suffix == '.jsonl':
-            reader = jsonl(stream, start, provider, session)
+            if on_claude and append and provider == "claude":
+                reader = jsonl(stream, start, provider, session, include_session=True)
+            else:
+                reader = jsonl(stream, start, provider, session)
         else:
             content = json.load(stream)
             messages = content.get('messages') if isinstance(content, dict) else None
@@ -340,11 +347,13 @@ def update_file(db, key, provider, path, stamp, old, today):
                     offset, session = end.value
                 break
             if row:
-                day, event = row
+                day, event = row[:2]
                 if day <= today:
                     latest = max(latest, day)
                 if event and not only_activity:
-                    store_event(db, key, provider, event, stamp[3])
+                    is_new = store_event(db, key, provider, event, stamp[3])
+                    if on_claude and len(row) == 4:
+                        on_claude(row[2], row[3], event[0], event[3], is_new)
         # Never commit a mix of two file revisions. The next collection retries.
         final = os.fstat(stream.fileno())
         if live != (final.st_dev, final.st_ino, final.st_size, final.st_mtime_ns):
@@ -355,7 +364,7 @@ def update_file(db, key, provider, path, stamp, old, today):
             VALUES (?,?,?,?,?,?,?,?,?,?)''', (key, provider, *stamp, offset, mark, session, latest))
 
 
-def collect(home, state, custom_roots=None, *, activity_days=None):
+def collect(home, state, custom_roots=None, *, activity_days=None, on_claude=None):
     """Return counts, evidence roots and issues. Populate activity_days from dated interactions if supplied."""
     issues = set()
     files, evidence = discover(home, custom_roots if isinstance(custom_roots, dict) else {}, issues)
@@ -391,7 +400,7 @@ def collect(home, state, custom_roots=None, *, activity_days=None):
                         continue
                     db.execute('SAVEPOINT transcript')
                     try:
-                        update_file(db, key, provider, path, stamp, old, today)
+                        update_file(db, key, provider, path, stamp, old, today, on_claude)
                     except BaseException:
                         db.execute('ROLLBACK TO transcript')
                         raise
