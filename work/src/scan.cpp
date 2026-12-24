@@ -20,7 +20,7 @@ unsigned ZSTD_isError(size_t);
 }
 struct Lines {
     std::string line;
-    bool ignored = false, context = false;
+    bool ignored = false, context = false, usage = false, compacted = false, started = false;
     const bool quotas;
     uint64_t position, committed;
     Lines(uint64_t start, bool onlyQuotas): quotas(onlyQuotas), position(start), committed(start) {}
@@ -29,12 +29,20 @@ struct Lines {
             const auto *end = static_cast<const char *>(memchr(p, '\n', n));
             size_t len = end ? size_t(end - p) : n;
             if (!ignored) {
-                if (line.empty() && len >= 160) context = std::string_view(p,160).find("\"turn_context\"") != std::string_view::npos;
+                if (line.size() < 256) {
+                    // Use only the event header for lifecycle markers. Never forward
+                    // the conversation history embedded in a compaction record.
+                    std::string head(line);
+                    head.append(p, std::min(len, 256 - head.size()));
+                    context = head.find("\"turn_context\"") < 160;
+                    usage = !quotas && head.find("\"token_usage_record\"") < 160;
+                    compacted = !quotas && head.find("\"compacted\"") < 160;
+                    started = !quotas && head.find("\"event_msg\"") < 160 && head.find("\"task_started\"") < 256;
+                }
                 if (line.size() + len > 1024*1024) ignored = true;
                 else {
                     line.append(p, len);
-                    if (line.find("\"turn_context\"") < 160) context = true;
-                    if (!(quotas && committed == 0) && !context && line.size() > 768 && line.find("\"token_count\"") == std::string::npos) ignored = true;
+                    if (!(quotas && committed == 0) && !context && !usage && line.size() > 768 && line.find("\"token_count\"") == std::string::npos) ignored = true;
                 }
             }
             const size_t consumed = len + (end != nullptr);
@@ -43,13 +51,14 @@ struct Lines {
                 const bool header = quotas && committed == 0 && line.find("\"session_meta\"") < 160;
                 committed = position;
                 if (!quotas && ignored && context) puts("{\"type\":\"turn_context\",\"payload\":{}}");
-                if (!ignored && (header || (!quotas && context) || (line.find("\"token_count\"") < 768 && line.find("\"event_msg\"") < 768))) {
+                if (compacted) puts("{\"type\":\"compacted\"}");
+                else if (started) puts("{\"type\":\"task_started\"}");
+                else if (!ignored && (header || usage || (!quotas && context) || (line.find("\"token_count\"") < 768 && line.find("\"event_msg\"") < 768))) {
                     fwrite(line.data(), 1, line.size(), stdout);
                     putchar('\n');
                 }
                 line.clear();
-                ignored = false;
-                context = false;
+                ignored = context = usage = compacted = started = false;
             }
             p += consumed;
             n -= consumed;

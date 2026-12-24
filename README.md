@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1"><img src="https://img.shields.io/badge/release-v1.17.1-d4af37?style=flat-square" alt="Release v1.17.1" /></a>
+  <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0"><img src="https://img.shields.io/badge/release-v1.20.0-d4af37?style=flat-square" alt="Release v1.20.0" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B%20%7C%20iOS%2017%2B-000000?style=flat-square&logo=apple" alt="macOS 14+ and iOS 17+" />
   <img src="https://img.shields.io/badge/built%20with-SwiftUI%20%26%20WidgetKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="Built with SwiftUI and WidgetKit" />
   <img src="https://img.shields.io/badge/privacy-100%25%20local%20%C2%B7%20no%20API%20keys-16a34a?style=flat-square" alt="100% local, no API keys required" />
@@ -19,7 +19,9 @@
 > **Where did today's tokens go?**<br>
 > **The Path of Tokens (TPT)** (`Xzhisan/ThePathOfTokens`) is an open-source, **100% local SwiftUI macOS dashboard and iOS WidgetKit app** that tracks AI coding token usage, cache vs. output breakdown, remaining quotas, and session insights across **21 AI coding tools and model providers** — including **Codex, Claude Code, Antigravity (Anti-Gravity), Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, Windsurf, GitHub Copilot, and DeepSeek** — without ever asking for your API keys or routing traffic through a proxy.
 
-**[Download macOS App · v1.17.1 (Apple Silicon)](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip)** · [Release Notes & SHA-256](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1) · [Connect More Tools](work/src/Provider-API.md) · [View Annual Report Demo](docs/assets/tpt-overview.png) · [Private build preview](https://xzhisan.github.io/ThePathOfTokens/#preview)
+**[Download macOS App · v1.20.0 (Apple Silicon)](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip)** · [Release Notes & SHA-256](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0) · [Connect More Tools](work/src/Provider-API.md) · [View Annual Report Demo](docs/assets/tpt-overview.png) · [Private build preview](https://xzhisan.github.io/ThePathOfTokens/#preview)
+
+**Mac 1.20.0 (59)** shows input, cache writes, cache reads and output per Claude Code folder. Enable additional profiles explicitly. Codex totals include cache reads. Check indexing in 数据来源. Use 多账号 next to Codex to add other CODEX_HOME folders, including sessions and archives. Cloud-only activity without local token counts cannot be measured. The official weekly quota is a separate reading.
 
 ![TPT macOS widget and dashboard showing 325M daily tokens split across Codex 56%, Antigravity 33%, and Cursor 11%](docs/images/dashboard-demo.png)
 
@@ -70,16 +72,16 @@ In the dashboard above, one day consumed **325M tokens** (with **Codex** account
 
 ![TPT achievements view showing 14 unlocked badges, 112-day longest streak, and progress bars](docs/images/awards-demo.png)
 
-- **20 Achievement Badges in v1.17.1** across four tracks — *Cumulative Milestones* (100M to 100B), *Single-Day Breakthroughs* (500M to 2B), *Usage Streaks* (7 to 180 days & full calendar month), and *Multi-Tool Exploration* — automatically backfilled from your historical logs with exact first-achieved dates.
+- **20 Achievement Badges in v1.20.0** across four tracks — *Cumulative Milestones* (100M to 100B), *Single-Day Breakthroughs* (500M to 2B), *Usage Streaks* (7 to 180 days & full calendar month), and *Multi-Tool Exploration* — automatically backfilled from your historical logs with exact first-achieved dates.
 - **One-Click Monthly, Annual & Lifetime Reports** — Export crisp summary posters ([view sample](docs/assets/tpt-overview.png)). Account identifiers, local paths, project names, and session titles are stripped automatically before export.
 
 *All screenshots use synthetic demo data.* See [Usage Insights & Achievement Rules](docs/usage-insights.md) and [Report Templates](docs/usage-report-template.md).
 
 ---
 
-## Preview of v1.17.2 (build 52)
+## Private build preview
 
-These features are in a private build. The public **v1.17.1** release has 20 badges and preset reports.
+These features are in a private build. The public **v1.20.0** release has 20 badges and preset reports.
 
 - **32 badges, 14 repeatable.** Open a badge to see the count, first and latest dates, and each time you earned it. A 14-day streak earns the seven-day badge twice. Daily badges count once per qualifying day. Two monthly badges reward 20 active days or a full calendar month. Totals are recalculated from history in UTC+8, so syncing the same records again adds no extra awards.
 - **iPhone Duo.** Unfold the screen to see the dashboard and Insights in two columns in portrait or landscape. The left column shows a 14-day trend and a seven-day source breakdown. The right shows badges, quotas and sync status. In Insights, compare the 28-day calendar with hourly activity. The badge grid adapts to the available width. Narrow screens and larger text use a single-column view.
@@ -107,7 +109,7 @@ These features are in a private build. The public **v1.17.1** release has 20 bad
 
 **Requirements:** Apple Silicon Mac (`arm64`), **macOS 14 or later**, and `/usr/bin/python3` (install Xcode Command Line Tools if prompted).
 
-1. Download [`TokenAtlas-1.17.1-macOS-arm64.zip`](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip) (optional: verify integrity with [`SHA256SUMS.txt`](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/SHA256SUMS.txt) via `shasum -a 256 -c SHA256SUMS.txt`).
+1. Download [`ThePathOfTokens-1.20.0-macOS-arm64.zip`](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip) (optional: verify integrity with [`SHA256SUMS.txt`](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/SHA256SUMS.txt) via `shasum -a 256 -c SHA256SUMS.txt`).
 2. Unzip and drag `Agent用量.app` into `/Applications`.
    > **Note on macOS Gatekeeper:** The public release uses a local ad-hoc signature and is not Apple-notarized. Right-click → **Open** (or allow it in **System Settings → Privacy & Security**) on first launch.
 3. Open **Data Sources** to review auto-discovered local AI tools, add custom directories, or import official CSV/JSON usage reports.
@@ -166,9 +168,9 @@ Optional iCloud Drive sync shares daily source and model totals between your Mac
 </details>
 
 <details>
-<summary><strong>Why does the v1.17.1 download still say TokenAtlas?</strong></summary>
+<summary><strong>How do I track a second Claude Code profile?</strong></summary>
 
-The Path of Tokens (TPT) is the new name of the macOS and iPhone project previously published by Xzhisan as TokenAtlas. The v1.17.1 ZIP and checksum are unchanged. New builds from this repository use TPT on exported reports. On your devices, look for Agent 用量.
+On Mac, open 数据来源 → Claude → 数据位置. Check the suggested projects folder, then click 启用此目录. Use 添加位置 to add a different folder. Profiles sharing a folder share a total. Each message ID counts once across folders. Profile names and paths stay on this Mac.
 
 </details>
 

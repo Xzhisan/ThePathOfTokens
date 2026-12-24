@@ -56,12 +56,12 @@
         "description": "Open-source native SwiftUI macOS dashboard and iPhone WidgetKit companion that tracks AI coding token usage, cache vs. output metrics, remaining quotas, session rankings, and retroactive achievements across 21 AI coding tools and model providers with 100% local log parsing and zero API keys.",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS 14.0+ (Apple Silicon), iOS 17.0+",
-        "softwareVersion": "1.17.1",
+        "softwareVersion": "1.20.0",
         "datePublished": "2026-12-04",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-24",
         "url": "https://xzhisan.github.io/ThePathOfTokens/",
-        "downloadUrl": "https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip",
-        "installUrl": "https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1",
+        "downloadUrl": "https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip",
+        "installUrl": "https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0",
         "softwareHelp": "https://github.com/Xzhisan/ThePathOfTokens/blob/main/work/src/Provider-API.md",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
@@ -114,10 +114,10 @@
           },
           {
             "@type": "Question",
-            "name": "Why does the v1.17.1 download still say TokenAtlas?",
+            "name": "How do I track a second Claude Code profile?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The Path of Tokens (TPT) is the new name of the macOS and iPhone project previously published by Xzhisan as TokenAtlas. The v1.17.1 ZIP and checksum are unchanged. New builds from this repository use TPT on exported reports. On your devices, look for Agent 用量."
+              "text": "On Mac, open 数据来源 → Claude → 数据位置. Check the suggested projects folder, then click 启用此目录. Use 添加位置 to add a different folder. Profiles sharing a folder share a total. Each message ID counts once across folders. Profile names and paths stay on this Mac."
             }
           },
           {
@@ -141,7 +141,7 @@
             "name": "Can I earn badges repeatedly and customize reports in the public release?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The public v1.17.1 release has 20 badges and preset reports. Private build v1.17.2 (52) has 32 badges, including 14 repeatable ones, two-column layouts on iPhone Duo and custom PNG reports. These changes are still in preview."
+              "text": "The public v1.20.0 release has 20 badges and preset reports. The private build has 32 badges, including 14 repeatable ones, two-column layouts on iPhone Duo and custom PNG reports. These changes are still in preview."
             }
           }
         ]
@@ -175,15 +175,15 @@
   <main id="main">
     <section class="hero">
       <div class="container">
-        <div class="eyebrow">Open-Source MIT · Native SwiftUI &amp; WidgetKit · v1.17.1</div>
+        <div class="eyebrow">Open-Source MIT · Native SwiftUI &amp; WidgetKit · v1.20.0</div>
         <h1>Where Did Today’s AI Tokens Go?</h1>
         <p class="hero-lead">
           <strong>The Path of Tokens (TPT)</strong> tracks usage and quotas across 21 sources including Codex, Claude Code, Antigravity, Cursor and Gemini CLI. Select a day on the Mac heatmap to see which models and sessions drove usage. Check totals on your iPhone. TPT reads logs on your Mac without an API key.
         </p>
 
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">
-            Download for Mac (Apple Silicon · v1.17.1)
+          <a class="btn btn-primary" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip">
+            Download for Mac (Apple Silicon · v1.20.0)
           </a>
           <a class="btn btn-secondary" href="https://github.com/Xzhisan/ThePathOfTokens" rel="noopener">
             View on GitHub
@@ -195,7 +195,7 @@
 
         <p class="hero-meta">
           Requires Apple Silicon Mac · macOS 14+ · iPhone WidgetKit companion requires iOS 17+ ·
-          <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1" rel="noopener">Release notes &amp; SHA-256</a> ·
+          <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0" rel="noopener">Release notes &amp; SHA-256</a> ·
           <a class="link-inline" href="#preview">Private build preview</a>
         </p>
 
@@ -218,7 +218,7 @@
           </div>
           <div class="trust-card">
             <div class="trust-value">20 Badges</div>
-            <div class="trust-label">v1.17.1 · Retroactive milestones, gold peak days &amp; redacted posters</div>
+            <div class="trust-label">v1.20.0 · Retroactive milestones, gold peak days &amp; redacted posters</div>
           </div>
         </div>
       </div>
@@ -235,12 +235,12 @@
           <article class="card">
             <span class="pill-badge">Privacy-First</span>
             <h3>Local Log Discovery, Zero Proxy</h3>
-            <p>Auto-discovers local logs from Codex, Claude Code, Antigravity, Gemini CLI, OpenCode, Cursor, Cline, Roo Code, and Kilo Code. Never intercepts model traffic or stores credentials.</p>
+            <p>Check indexed Codex sessions and archives. Enable extra Claude Code folders individually and compare their usage. Duplicate message IDs count once across folders.</p>
           </article>
           <article class="card">
             <span class="pill-badge">Metric Clarity</span>
             <h3>Separate Cache Reads from Generation</h3>
-            <p>Repeated prompt cache reads can dwarf real output. Toggle between Total, Uncached Input + Output, Output Only, Cache Read, and Metered Events with one click.</p>
+            <p>Token totals include cache reads. Weekly quota is shown separately. Cloud activity without local token counts is excluded.</p>
           </article>
           <article class="card">
             <span class="pill-badge">Deep Insights</span>
@@ -293,8 +293,8 @@
     <section class="section" id="preview" aria-labelledby="preview-title">
       <div class="container">
         <div class="section-header">
-          <h2 id="preview-title">Preview of v1.17.2 (build 52)</h2>
-          <p>These features are in a private build. The public <strong>v1.17.1</strong> release has 20 badges and preset reports.</p>
+          <h2 id="preview-title">Private build preview</h2>
+          <p>These features are in a private build. The public <strong>v1.20.0</strong> release has 20 badges and preset reports.</p>
         </div>
         <div class="card-grid">
           <article class="card">
@@ -415,8 +415,8 @@
         <div class="card-grid">
           <article class="card">
             <h3>1. Prebuilt macOS App (Apple Silicon, macOS 14+)</h3>
-            <p>Download <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">TokenAtlas-1.17.1-macOS-arm64.zip</a>, unzip, and drag <code>Agent用量.app</code> into <code>/Applications</code>. Public builds are locally signed (not Apple-notarized); approve via <em>System Settings → Privacy &amp; Security</em> on first launch.</p>
-            <p><a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/SHA256SUMS.txt">Download SHA256SUMS.txt</a> alongside the ZIP, then verify the download.</p>
+            <p>Download <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip">ThePathOfTokens-1.20.0-macOS-arm64.zip</a>, unzip, and drag <code>Agent用量.app</code> into <code>/Applications</code>. Public builds are locally signed (not Apple-notarized); approve via <em>System Settings → Privacy &amp; Security</em> on first launch.</p>
+            <p><a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/SHA256SUMS.txt">Download SHA256SUMS.txt</a> alongside the ZIP, then verify the download.</p>
             <pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>
           </article>
           <article class="card">
@@ -450,9 +450,9 @@ python3 work/deploy.py</code></pre>
             </div>
           </details>
           <details class="faq-item" name="faq">
-            <summary>Why does the v1.17.1 download still say TokenAtlas?</summary>
+            <summary>How do I track a second Claude Code profile?</summary>
             <div class="faq-answer">
-              <p>The Path of Tokens (TPT) is the new name of the macOS and iPhone project previously published by Xzhisan as TokenAtlas. The v1.17.1 ZIP and checksum are unchanged. New builds from this repository use TPT on exported reports. On your devices, look for Agent 用量.</p>
+              <p>On Mac, open 数据来源 → Claude → 数据位置. Check the suggested projects folder, then click 启用此目录. Use 添加位置 to add a different folder. Profiles sharing a folder share a total. Each message ID counts once across folders. Profile names and paths stay on this Mac.</p>
             </div>
           </details>
           <details class="faq-item" name="faq">
@@ -470,7 +470,7 @@ python3 work/deploy.py</code></pre>
           <details class="faq-item" name="faq">
             <summary>Can I earn badges repeatedly and customize reports in the public release?</summary>
             <div class="faq-answer">
-              <p>The public v1.17.1 release has 20 badges and preset reports. Private build v1.17.2 (52) has 32 badges, including 14 repeatable ones, two-column layouts on iPhone Duo and custom PNG reports. These changes are still in preview.</p>
+              <p>The public v1.20.0 release has 20 badges and preset reports. The private build has 32 badges, including 14 repeatable ones, two-column layouts on iPhone Duo and custom PNG reports. These changes are still in preview.</p>
             </div>
           </details>
         </div>
@@ -485,7 +485,7 @@ python3 work/deploy.py</code></pre>
       </div>
       <div class="footer-links">
         <a href="https://github.com/Xzhisan/ThePathOfTokens" rel="noopener">GitHub</a>
-        <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1" rel="noopener">Releases</a>
+        <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0" rel="noopener">Releases</a>
         <a href="./supported-tools.html">Supported Tools</a>
         <a href="./llms.txt">llms.txt</a>
         <a href="./zh/" hreflang="zh-CN">简体中文</a>

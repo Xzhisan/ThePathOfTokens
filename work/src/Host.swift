@@ -135,7 +135,7 @@ enum Service {
     @Published var data: Snapshot?
     @Published private(set) var devices = DeviceSyncViewState()
     @Published var deviceError: String?
-    private var localData: Snapshot?
+    private(set) var localData: Snapshot?
     private var accountEpoch = 0
     @Published var quotaStyle = QuotaStyle.sectors
     @Published var busy=false

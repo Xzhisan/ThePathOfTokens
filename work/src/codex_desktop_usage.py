@@ -102,8 +102,9 @@ def _matches(lines, candidates):
     observed = set()
     last = None
     model = None
+    receipt = None
     for line in lines:
-        if b'turn_context' not in line and (b'token_count' not in line or b'event_msg' not in line):
+        if b'turn_context' not in line and b'token_usage_record' not in line and (b'token_count' not in line or b'event_msg' not in line):
             continue
         try:
             event = json.loads(line)
@@ -111,9 +112,19 @@ def _matches(lines, candidates):
             if event.get('type') == 'turn_context':
                 model = payload.get('model')
                 continue
-            if event.get('type') != 'event_msg' or payload.get('type') != 'token_count':
+            independent = event.get('type') == 'token_usage_record'
+            if independent:
+                response = payload.get('response_id')
+                usage = payload.get('usage') or {}
+                if (not isinstance(response,str) or not 0 < len(response) <= 512
+                        or not (payload.get('model') or model) or type(usage.get('total_tokens')) is not int
+                        or not 0 < usage['total_tokens'] < 10**17):
+                    continue
+                info = dict(last_token_usage=usage)
+            elif event.get('type') == 'event_msg' and payload.get('type') == 'token_count':
+                info = payload.get('info') or {}
+            else:
                 continue
-            info = payload.get('info') or {}
             current = info.get('total_token_usage') or {}
             last_call = info.get('last_token_usage') or {}
             totals = current.get('total_tokens')
@@ -124,7 +135,15 @@ def _matches(lines, candidates):
             if when.tzinfo is None:
                 continue
             ms = int(when.timestamp()*1000)
-            signature = (ms, last_call.get('total_tokens'), totals)
+            if independent:
+                receipt = last_call.get('total_tokens')
+                signature = ('response',response)
+            else:
+                signature = (ms, last_call.get('total_tokens'), totals)
+                if receipt and (last_call or totals is not None):
+                    prior, receipt = receipt, None
+                    if last_call.get('total_tokens') == prior or (not last_call and (delta == prior or totals == prior)):
+                        continue
             if signature in observed or (totals is not None and delta == 0):
                 continue
             observed.add(signature)
@@ -171,7 +190,7 @@ def _rollout_matches(db, files, events, scanner):
                     possible[identity] = event
         if not possible:
             continue
-        signature = hashlib.sha256(json.dumps([ino,size,mtime,sorted(possible)]).encode()).hexdigest()
+        signature = hashlib.sha256(json.dumps(['receipts-v1',ino,size,mtime,sorted(possible)]).encode()).hexdigest()
         previous = db.execute('SELECT signature,matches FROM desktop_generation_rollouts WHERE key=?', (key,)).fetchone()
         if previous and previous[0] == signature:
             excluded.update(json.loads(previous[1]))

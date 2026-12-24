@@ -46,9 +46,9 @@
         "description": "开源、在本机解析用量的 SwiftUI macOS 看板与 iPhone WidgetKit 小组件，支持 Codex、Claude Code、Antigravity、Cursor、Gemini CLI、Cline、DeepSeek 等 21 款 AI 工具的 Token 用量统计、缓存与输出拆分、会话排行、多 Mac iCloud 同步、20 枚成就奖章及去敏年度长报。",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS 14.0+ (Apple Silicon), iOS 17.0+",
-        "softwareVersion": "1.17.1",
+        "softwareVersion": "1.20.0",
         "url": "https://xzhisan.github.io/ThePathOfTokens/zh/",
-        "downloadUrl": "https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip",
+        "downloadUrl": "https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
         "author": {
@@ -65,7 +65,7 @@
           "https://github.com/Xzhisan/ThePathOfTokens",
           "https://xzhisan.github.io/ThePathOfTokens/"
         ],
-        "dateModified": "2026-12-14"
+        "dateModified": "2026-12-24"
       },
       {
         "@type": "FAQPage",
@@ -89,10 +89,10 @@
           },
           {
             "@type": "Question",
-            "name": "为什么 v1.17.1 的下载文件还叫 TokenAtlas？",
+            "name": "如何统计第二个 Claude Code 配置的用量？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The Path of Tokens（TPT）是 Xzhisan 原 TokenAtlas 项目的新名称。v1.17.1 安装包和校验值保持不变。使用新版源码构建后，导出长图会显示 TPT。在 Mac 和 iPhone 上仍可搜索「Agent 用量」。"
+              "text": "在 Mac 打开「数据来源 → Claude → 数据位置」，核对提示的 projects 目录，点「启用此目录」。没有提示时用「添加位置」选取目录。共用目录的账号只能看合计，跨目录的同一消息 ID 只计一次。配置名和路径仅保存在本机。"
             }
           },
           {
@@ -108,7 +108,7 @@
             "name": "公开版可以重复获得奖章、自选长图内容吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "公开版 v1.17.1 有 20 枚奖章和预设长图。个人版 v1.17.2（52）把奖章扩展到 32 枚，其中 14 枚可重复获得，并加入 iPhone Duo 双栏布局和自选长图。这些改动尚未公开发布。"
+              "text": "公开版 v1.20.0 有 20 枚奖章和预设长图。个人版把奖章扩展到 32 枚，其中 14 枚可重复获得，并加入 iPhone Duo 双栏布局和自选长图。这些改动尚未公开发布。"
             }
           }
         ]
@@ -141,15 +141,15 @@
   <main id="main">
     <section class="hero">
       <div class="container">
-        <div class="eyebrow">MIT 开源 · 原生 SwiftUI &amp; WidgetKit · v1.17.1</div>
+        <div class="eyebrow">MIT 开源 · 原生 SwiftUI &amp; WidgetKit · v1.20.0</div>
         <h1>今天的 Token 花在哪儿了？</h1>
         <p class="hero-lead">
           <strong>The Path of Tokens（TPT）</strong>把 Codex、Claude Code、Antigravity、Cursor、Gemini CLI 等 21 个来源的用量和额度放进一张 Mac 看板。点开热力图上的一天，就能看见当天用了哪些模型、哪些会话消耗最多。用量在本机解析，无需 API Key。
         </p>
 
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">
-            下载 Mac 版（Apple 芯片 · v1.17.1）
+          <a class="btn btn-primary" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip">
+            下载 Mac 版（Apple 芯片 · v1.20.0）
           </a>
           <a class="btn btn-secondary" href="https://github.com/Xzhisan/ThePathOfTokens/blob/main/README.zh-CN.md" rel="noopener">
             GitHub 中文文档
@@ -161,7 +161,7 @@
 
         <p class="hero-meta">
           适用于 Apple 芯片 Mac（macOS 14+）· iPhone 小组件需 iOS 17+ ·
-          <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1" rel="noopener">更新日志与 SHA-256 校验</a> ·
+          <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0" rel="noopener">更新日志与 SHA-256 校验</a> ·
           <a class="link-inline" href="#preview">个人版功能预览</a>
         </p>
 
@@ -201,12 +201,12 @@
           <article class="card">
             <span class="pill-badge">本地隐私</span>
             <h3>零 API Key，零流量劫持</h3>
-            <p>自动发现本机 Codex、Claude Code、Antigravity、Gemini CLI、OpenCode、Cursor、Cline、Roo Code、Kilo Code 记录，支持导入官方 CSV/JSON。</p>
+            <p>可核对 Codex 会话及归档文件的索引情况。Claude Code 按配置目录显示用量，额外目录由你确认后启用，重复消息只计一次。</p>
           </article>
           <article class="card">
             <span class="pill-badge">看清构成</span>
             <h3>分开看缓存读取与实际输出</h3>
-            <p>一键切换总量、非缓存输入加输出、仅输出、缓存读取和计量次数，不被重复读取的上下文缓存误导真实生成量。</p>
+            <p>Token 总量包含缓存读取，官方周额度单独显示。只在云端发生、没有本地计量的用量无法补算。</p>
           </article>
           <article class="card">
             <span class="pill-badge">深度洞察</span>
@@ -220,7 +220,7 @@
           </article>
           <article class="card">
             <span class="pill-badge">仪式感</span>
-            <h3>v1.17.1 的金色日期与 20 枚奖章</h3>
+            <h3>v1.20.0 的金色日期与 20 枚奖章</h3>
             <p>单日满 15 亿 Token 亮起纯金色，满 20 亿叠加流动光泽和金边；20 枚奖章自动从历史记录找回首次达成日。</p>
           </article>
           <article class="card">
@@ -254,8 +254,8 @@
     <section class="section" id="preview" aria-labelledby="preview-title">
       <div class="container">
         <div class="section-header">
-          <h2 id="preview-title">个人版功能预览 · v1.17.2（52）</h2>
-          <p>以下功能已在个人版实现。公开版 <strong>v1.17.1</strong> 包含 20 枚奖章和预设长图。</p>
+          <h2 id="preview-title">个人版功能预览</h2>
+          <p>以下功能已在个人版实现。公开版 <strong>v1.20.0</strong> 包含 20 枚奖章和预设长图。</p>
         </div>
         <div class="card-grid">
           <article class="card">
@@ -323,8 +323,8 @@
         <div class="card-grid">
           <article class="card">
             <h3>1. 下载 Mac 预编译包（推荐）</h3>
-            <p>下载 <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip">TokenAtlas-1.17.1-macOS-arm64.zip</a>，解压后将 <code>Agent用量.app</code> 拖入「应用程序」。公开包采用本地签名、未经 Apple 公证，首次打开可在系统设置放行。</p>
-            <p><a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/SHA256SUMS.txt">下载 SHA256SUMS.txt</a>，与安装包放在同一目录，执行校验。</p>
+            <p>下载 <a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip">ThePathOfTokens-1.20.0-macOS-arm64.zip</a>，解压后将 <code>Agent用量.app</code> 拖入「应用程序」。公开包采用本地签名、未经 Apple 公证，首次打开可在系统设置放行。</p>
+            <p><a class="link-inline" href="https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/SHA256SUMS.txt">下载 SHA256SUMS.txt</a>，与安装包放在同一目录，执行校验。</p>
             <pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>
           </article>
           <article class="card">
@@ -356,9 +356,9 @@ python3 work/deploy.py</code></pre>
             </div>
           </details>
           <details class="faq-item" name="faq-zh">
-            <summary>为什么 v1.17.1 的下载文件还叫 TokenAtlas？</summary>
+            <summary>如何统计第二个 Claude Code 配置的用量？</summary>
             <div class="faq-answer">
-              <p>The Path of Tokens（TPT）是 Xzhisan 原 TokenAtlas 项目的新名称。v1.17.1 安装包和校验值保持不变。使用新版源码构建后，导出长图会显示 TPT。在 Mac 和 iPhone 上仍可搜索「Agent 用量」。</p>
+              <p>在 Mac 打开「数据来源 → Claude → 数据位置」，核对提示的 projects 目录，点「启用此目录」。没有提示时用「添加位置」选取目录。共用目录的账号只能看合计，跨目录的同一消息 ID 只计一次。配置名和路径仅保存在本机。</p>
             </div>
           </details>
           <details class="faq-item" name="faq-zh">
@@ -370,7 +370,7 @@ python3 work/deploy.py</code></pre>
           <details class="faq-item" name="faq-zh">
             <summary>公开版可以重复获得奖章、自选长图内容吗？</summary>
             <div class="faq-answer">
-              <p>公开版 v1.17.1 有 20 枚奖章和预设长图。个人版 v1.17.2（52）把奖章扩展到 32 枚，其中 14 枚可重复获得，并加入 iPhone Duo 双栏布局和自选长图。这些改动尚未公开发布。</p>
+              <p>公开版 v1.20.0 有 20 枚奖章和预设长图。个人版把奖章扩展到 32 枚，其中 14 枚可重复获得，并加入 iPhone Duo 双栏布局和自选长图。这些改动尚未公开发布。</p>
             </div>
           </details>
         </div>

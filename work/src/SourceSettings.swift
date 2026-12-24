@@ -99,7 +99,25 @@ import WidgetKit
         panel.canChooseFiles = true
         panel.showsHiddenFiles = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        editPath(url.standardizedFileURL.resolvingSymlinksInPath().path, for: provider, add: true, refresh: refresh)
+        let selected = url.standardizedFileURL.resolvingSymlinksInPath()
+        if provider == .claude && selected.pathExtension.lowercased() == "app" {
+            message = "请选择 Claude Code 的 projects 会话目录。应用本身不含用量记录。"
+            return
+        }
+        editPath(selected.path, for: provider, add: true, refresh: refresh)
+    }
+
+    func enableClaude(_ path: String, refresh: () -> Void) {
+        let url = URL(fileURLWithPath: path, isDirectory: true)
+        let home = FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath()
+        var directory: ObjCBool = false
+        guard url.lastPathComponent == "projects", path.hasPrefix(home.path + "/"),
+              url.standardizedFileURL.resolvingSymlinksInPath().path == path,
+              FileManager.default.fileExists(atPath: path, isDirectory: &directory), directory.boolValue else {
+            message = "目录已移动或无法访问，请用「添加位置」重新选择。"
+            return
+        }
+        editPath(path, for: .claude, add: true, refresh: refresh)
     }
     @Published var autoCursor = !FileManager.default.fileExists(atPath:Snapshot.base.appendingPathComponent("cursor-auto-off").path)
     func setAuto(_ on:Bool,_ refresh:@escaping ()->Void) {
@@ -139,6 +157,29 @@ struct SourceSettings:View {
     @State private var showCatalog = false
     @State private var running = RunningAgentApps.current()
 
+    @ViewBuilder private func coverageHint(_ provider: PlatformID) -> some View {
+        if provider == .claude, let rows = snap?.sourceDiscovery?["claude"]?.claudeLocations {
+            let pending = rows.filter { $0.suggested }.count
+            let active = rows.filter { $0.enabled }.count
+            if pending > 0 {
+                Text("发现 \(pending) 个未启用目录，点「数据位置」核对")
+                    .font(.caption).foregroundStyle(.orange)
+            } else if active > 0 {
+                Text("已启用 \(active) 个会话目录").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        if provider == .codex, let info = snap?.sourceDiscovery?["codex"]?.codexCoverage {
+            if info.files > 0 {
+                Text("本机会话 \(info.indexed)/\(info.files) 已索引").font(.caption).foregroundStyle(.secondary)
+            }
+            if let stamp = snap?.unmeteredWorkTime(on: Date()) {
+                Text("Work 云端有更新，缺少 Token 明细")
+                    .font(.caption).foregroundStyle(.orange)
+                    .help("最近更新 " + Calendar8.hm.string(from: stamp) + "。仅计入有明确用量的请求。")
+            }
+        }
+    }
+
     private func providerRow(_ provider: PlatformID, activity: SourceActivity? = nil) -> some View {
         HStack(spacing: 8) {
             SourceMark(provider: provider.rawValue).foregroundStyle(provider.tint).frame(width: 19, height: 19)
@@ -150,6 +191,7 @@ struct SourceSettings:View {
                 if let day = activity?.lastUsedDay {
                     Text("最后使用 " + day).font(.caption).foregroundStyle(.secondary)
                 }
+                coverageHint(provider)
             }
             Spacer()
             if let activity {
@@ -262,6 +304,78 @@ struct SourceSettings:View {
     }
 }
 
+private struct ClaudeLocationCard: View {
+    let item: ClaudeLocation
+    @ObservedObject var state: SourceState
+    let refresh: () -> Void
+
+    private var status: String {
+        if item.path == nil { return "跨配置的重复消息只计一次。没有确切归属的历史也保留在这里。" }
+        if item.suggested { return "尚未读取这个目录的会话" }
+        if item.indexed < item.files { return "已索引 \(item.indexed) / \(item.files) 份文件，部分记录待重试" }
+        if item.files == 0 { return "目录内暂无会话文件" }
+        return "已索引 \(item.files) 份文件" + (item.lastDay.map { "  ·  最近计量 " + $0 } ?? "  ·  暂无独立计量")
+    }
+
+    private func part(_ title: String, index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).foregroundStyle(.secondary).font(.caption)
+            Text(compact(item.parts[index])).monospacedDigit().lineLimit(1)
+                .help(item.parts[index].formatted() + " Token")
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Image(systemName: item.suggested ? "folder.badge.plus" : item.enabled ? "folder.fill" : "square.stack.3d.up")
+                    .foregroundStyle(item.suggested ? Color.orange : Color.accentColor)
+                Text(item.name).font(.headline).lineLimit(1).truncationMode(.middle)
+                Spacer()
+                if item.suggested, let path = item.path {
+                    if state.paths["claude"]?.contains(path) == true {
+                        Text("等待采集…").font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Button("启用此目录") { state.enableClaude(path, refresh: refresh) }
+                            .buttonStyle(.borderedProminent).controlSize(.small)
+                            .accessibilityLabel("启用 " + item.name + " 会话目录")
+                    }
+                } else {
+                    if item.total > 0 {
+                        Text("累计 " + item.total.formatted() + " Token").monospacedDigit().fontWeight(.semibold)
+                    }
+                    if let path = item.path, state.paths["claude"]?.contains(path) == true {
+                        Button("移除") { state.editPath(path, for: .claude, add: false, refresh: refresh) }
+                            .controlSize(.small).accessibilityLabel("移除 " + item.name + " 会话目录")
+                    }
+                }
+            }
+            if let path = item.path {
+                Text((path as NSString).abbreviatingWithTildeInPath).font(.caption.monospaced())
+                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true).help(path)
+            }
+            Text(status).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if item.total > 0 {
+                Divider()
+                if item.parts.count == 4 && item.missingParts < item.total {
+                    HStack {
+                        part("普通输入", index: 0)
+                        part("缓存写入", index: 1)
+                        part("缓存读取", index: 2)
+                        part("输出", index: 3)
+                    }
+                }
+                HStack {
+                    Text("今日 " + item.today.formatted() + " Token")
+                    Spacer()
+                    if item.missingParts > 0 { Text("未拆分 " + item.missingParts.formatted()) }
+                }.font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
 private struct SourceLocations: View {
     let provider: PlatformID
     let discovery: SourceDiscovery?
@@ -271,7 +385,7 @@ private struct SourceLocations: View {
 
     private var hint: String {
         switch provider {
-        case .claude: return "Claude Code 会话通常保存在 ~/.claude/projects。"
+        case .claude: return "按 Claude Code 配置目录统计。共用目录的账号无法区分。新目录需手动启用，配置名和路径只保留在这台 Mac。"
         case .gemini: return "Gemini CLI 会话通常保存在 ~/.gemini/tmp。独立 Gemini App 的额度可通过接口导入。"
         case .anti: return "可选择 Anti-Gravity 数据目录、brain 会话目录或统计报告。"
         case .cursor: return "可选择应用数据目录、本地 state.vscdb 文件或官方用量 CSV。"
@@ -290,18 +404,34 @@ private struct SourceLocations: View {
     }
     var body: some View {
         let configured = state.paths[provider.rawValue] ?? []
-        let discovered = (discovery?.paths ?? []).filter { !configured.contains($0) }
+        let locations = discovery?.claudeLocations ?? []
+        let displayed = Set(locations.compactMap(\.path))
+        let discovered = (discovery?.paths ?? []).filter { !configured.contains($0) && !displayed.contains($0) }
         VStack(alignment: .leading, spacing: 12) {
             HStack { Text(provider.name + " · 数据位置").font(.title2.bold()); Spacer(); Button("完成") { dismiss() } }
             Text(hint).font(.callout).foregroundStyle(.secondary)
             ScrollView {
                 VStack(alignment: .leading, spacing: 9) {
+                    if provider == .claude {
+                        if locations.isEmpty {
+                            Text("尚未找到会话目录。可手动添加 ~/.claude/projects 或其他配置的 projects 目录。")
+                                .font(.callout).fixedSize(horizontal: false, vertical: true)
+                        }
+                        ForEach(locations.filter { $0.suggested }) { item in
+                            ClaudeLocationCard(item: item, state: state, refresh: refresh)
+                        }
+                        ForEach(locations.filter { !$0.suggested }) { item in
+                            ClaudeLocationCard(item: item, state: state, refresh: refresh)
+                        }
+                        Text("看板的输入包含缓存写入。仅统计本机原生会话，应用图标与导入日报不参与配置归属。移除手动添加的目录会保留历史。")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                     if !discovered.isEmpty {
-                        Text("已检测的位置").font(.headline)
+                        Text(provider == .claude ? "其他已检测位置" : "已检测的位置").font(.headline)
                         ForEach(discovered, id: \.self) { path in Text(path).font(.caption).textSelection(.enabled) }
                     }
                     HStack { Text("手动添加的位置").font(.headline); Spacer(); Button("添加位置…") { state.choosePath(for: provider, refresh: refresh) } }
-                    ForEach(configured, id: \.self) { path in HStack {
+                    ForEach(configured.filter { !displayed.contains($0) }, id: \.self) { path in HStack {
                         Text(path).font(.caption).textSelection(.enabled); Spacer()
                         Button("移除") { state.editPath(path, for: provider, add: false, refresh: refresh) }.controlSize(.small)
                     } }
@@ -312,7 +442,7 @@ private struct SourceLocations: View {
                 Link("Cursor 用量网页 ↗", destination: URL(string: "https://cursor.com/dashboard/usage")!)
             }
             if !state.message.isEmpty { Text(state.message).font(.caption) }
-        }.padding(20).frame(width: 470, height: 340)
+        }.padding(20).frame(width: provider == .claude ? 510 : 470, height: provider == .claude ? 510 : 340)
     }
 }
 
@@ -381,7 +511,7 @@ private struct CodexAccountSettings:View {
             Text("拖动剩余额度试算。预览独立于副屏的实际统计。").font(.caption).foregroundStyle(.secondary)
             Divider()
             HStack {Text("本机 Codex 数据目录").font(.headline);Spacer();Button("添加目录…"){state.chooseHome(refresh)}}
-            Text("默认读取 ~/.codex。另一个账号使用独立 CODEX_HOME 时，可在这里添加。").font(.caption).foregroundStyle(.secondary)
+            Text("默认读取 ~/.codex。其他 CODEX_HOME 可在这里添加。Token 包含缓存读取，周额度按官方读数单独显示。").font(.caption).foregroundStyle(.secondary)
             if !paths.isEmpty {
                 DisclosureGroup("已检测的位置") {
                     ScrollView {
@@ -409,7 +539,7 @@ struct SourcesSettingsWindow: View {
     @StateObject private var store = Store()
     private let poll = Timer.publish(every: 4, on: .main, in: .common).autoconnect()
     var body: some View {
-        SourceSettings(snap: store.data, refresh: { store.refresh() })
+        SourceSettings(snap: store.localData ?? store.data, refresh: { store.refresh() })
             .preferredColorScheme(.dark)
             .onAppear { store.read() }
             .onReceive(poll) { _ in store.read() }

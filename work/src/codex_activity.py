@@ -64,6 +64,11 @@ def meter_times(db, thread, entry, scanner, reader, minimum, primary):
         return points
     _, path, stat = entry
     version = (str(path), stat.st_ino, stat.st_size, stat.st_mtime_ns)
+    # Pre-1.20 coverage points only knew the legacy counter. Rebuild those
+    # points once, without discarding historical diagnostics if their file is gone.
+    prior = json.loads(cached[6]) if cached else {}
+    if prior.get('meterVersion') != 2:
+        cached = None
     if cached and cached[:4] == version:
         return points
     if primary:
@@ -77,7 +82,7 @@ def meter_times(db, thread, entry, scanner, reader, minimum, primary):
         if (cached and cached[:2] == version[:2] and path.suffix != '.zst'
                 and cached[2] < stat.st_size and checkpoint_edge(path, cached[4]) == cached[5]):
             offset = cached[4]
-            state = json.loads(cached[6])
+            state = prior
             new_points = [point for point in points if point[0] >= minimum]
         def count(instant, turn):
             stamp = round(instant.timestamp() * SECOND)
@@ -89,7 +94,10 @@ def meter_times(db, thread, entry, scanner, reader, minimum, primary):
         if version[1:] != (after.st_ino, after.st_size, after.st_mtime_ns):
             return points
         # Reuse the primary parser's cursor; its aggregates and model labels are unnecessary here.
-        resume = {k: state[k] for k in ('last','lastParts','lastOnly','meterTurn') if k in state}
+        keys = ('last','lastParts','lastOnly','meterTurn','pendingIncrements','responsePending',
+                'responseLast','reviewCarry','taskStarted','model')
+        resume = {k:state[k] for k in keys if k in state}
+        resume['meterVersion'] = 2
         db.execute('INSERT OR REPLACE INTO codex_sampling_rollouts VALUES(?,?,?,?,?,?,?,?,?)',
                    (thread, *version, end, edge, json.dumps(resume), json.dumps(new_points)))
         return new_points

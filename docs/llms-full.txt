@@ -5,10 +5,16 @@
 - **Repository**: https://github.com/Xzhisan/ThePathOfTokens
 - **Website**: https://xzhisan.github.io/ThePathOfTokens/
 - **License**: MIT
-- **Latest Version**: v1.17.1 (released 2026-12-13)
+- **Latest Version**: v1.20.0 (Mac build 59, released 2026-12-24)
 - **Platforms**: macOS 14+ on Apple Silicon (`arm64`); iOS 17+ WidgetKit companion (built from source with user's Apple Developer team)
 - **Language / Stack**: Swift, SwiftUI, WidgetKit, Python 3 (`/usr/bin/python3` for local log collectors)
-- **Project identity**: The Path of Tokens (TPT) is the current name of Xzhisan’s Mac and iPhone app, previously called TokenAtlas. The v1.17.1 ZIP keeps its original filename and checksum. New builds label exported images TPT. The Apple app name remains Agent 用量.
+- **Project identity**: The Path of Tokens (TPT) is the current name of Xzhisan’s Mac and iPhone app, previously called TokenAtlas. The Mac archive is ThePathOfTokens-1.20.0-macOS-arm64.zip. Exported images use TPT. The Apple app name remains Agent 用量.
+
+## Usage coverage on Mac
+
+On Mac, open 数据来源 → Claude → 数据位置. Check the suggested projects folder, then click 启用此目录. Use 添加位置 to add a different folder. Profiles sharing a folder share a total. Each message ID counts once across folders. Profile names and paths stay on this Mac.
+
+Codex totals include cache reads. Check indexing in 数据来源. Use 多账号 next to Codex to add other CODEX_HOME folders, including sessions and archives. Cloud-only activity without local token counts cannot be measured. The official weekly quota is a separate reading.
 
 ## Problem Solved
 Developers working across multiple AI coding tools (Codex, Claude Code, Antigravity, Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin, GitHub Copilot, etc.) lack a single privacy-safe place to see how many tokens they spent today, which models and sessions drove spikes, how much volume is repeated cache reads vs. actual output, and how quickly subscription quotas are burning.
@@ -42,7 +48,7 @@ Developers working across multiple AI coding tools (Codex, Claude Code, Antigrav
 20. **Tencent Hunyuan (`hunyuan`)**: Reads saved per-request API JSON/JSONL (`Usage.TotalTokens`).
 21. **Tencent TokenHub (`tokenhub`)**: Imports `DescribeUsageRankList` JSON responses.
 
-## Public metrics, insights and achievements — v1.17.1
+## Public metrics, insights and achievements — v1.20.0
 - **5 Metric Views**: Total Tokens, Uncached Input + Output, Output Only, Cache Read, and Metered Events.
 - **Insights Panel**:
   - Daily anomaly comparison against trailing 14-day active median (requires >= 7 active days).
@@ -58,9 +64,9 @@ Developers working across multiple AI coding tools (Codex, Claude Code, Antigrav
   - Streaks: 7, 30, 100, 180 consecutive days, and one full calendar month with daily usage.
   - Multi-Tool Exploration: 2 sources same day, 5 models same day, 10 multi-source days, 20 distinct models, 3 distinct sources.
 
-## Private build preview — v1.17.2 (52)
+## Private build preview
 
-These changes are exclusive to a private build. The public v1.17.1 release includes the 20 badges described above.
+These changes are exclusive to a private build. The public v1.20.0 release includes the 20 badges described above.
 
 ### 32 badges across four groups of eight
 The 14 repeatable badges are counted from dated usage in UTC+8. Each badge shows its count, first and latest dates and full award history. Replay after an import or correction recomputes dates and counts. Syncing identical history does not add awards.
@@ -84,6 +90,6 @@ Choose any combination of nine all-time sections in a fixed reading order. These
 - Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles.
 
 ## Installation
-- **Prebuilt macOS (Apple Silicon, macOS 14+)**: Download `TokenAtlas-1.17.1-macOS-arm64.zip` from https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1, verify with `SHA256SUMS.txt`, unzip, and move `Agent用量.app` to `/Applications`. (Local ad-hoc signature; not Apple notarized.)
+- **Prebuilt macOS (Apple Silicon, macOS 14+)**: Download `ThePathOfTokens-1.20.0-macOS-arm64.zip` from https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0, verify with `SHA256SUMS.txt`, unzip, and move `Agent用量.app` to `/Applications`. (Local ad-hoc signature; not Apple notarized.)
 - **From Source**: `brew install zstd && python3 work/deploy.py`
 - **iOS Companion & iCloud Sync**: Configure `TOKENATLAS_BUNDLE_PREFIX`, `TOKENATLAS_APP_GROUP`, and `TOKENATLAS_ICLOUD_CONTAINER`, then run `python3 work/deploy.py` and `python3 work/make_phone_project.py`.

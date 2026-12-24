@@ -16,6 +16,7 @@ import anti_models
 import codex_activity
 import codex_desktop_usage
 import work_coverage
+import model_usage
 import argparse
 import collections
 import concurrent.futures
@@ -102,13 +103,25 @@ def add_parts(state, day, values, amount):
     for i, value in enumerate(values):
         bucket[i] += value
 
-def codex(path, offset, state, scan, *, on_meter=None):
+def codex(path, offset, state, scan, *, on_meter=None, claim=None):
     # Child forks may start with inherited cumulative usage. Bill the first fresh event's last usage.
     last = state.get('last')
     pending = state.get('pendingIncrements',0)
     previous_parts = state.get('lastParts')
     days = state.setdefault('days', {})
     born = dt.datetime.strptime(path.name[8:27], '%Y-%m-%dT%H-%M-%S').replace(tzinfo=ZONE)
+    thread = path.name.split('.jsonl', 1)[0][-36:]
+    def book(instant, name, amount, detail, turn, root):
+        if on_meter:
+            on_meter(instant, state.get('meterTurn'))
+        day = instant.date().isoformat()
+        days[day] = days.get(day, 0) + amount
+        label = add_usage(state, day, name, amount)
+        add_parts(state, day, detail, amount)
+        atlas_insights.meter(state, instant, label, amount, detail)
+        state['meterTime'] = max(state.get('meterTime', 0), instant.timestamp())
+        if not on_meter:
+            model_usage.register(state, day, amount, label, turn, root)
     end = None
     with subprocess.Popen([str(scan), str(path), str(offset), 'zst' if path.suffix == '.zst' else 'raw'],
                           stdout=subprocess.PIPE) as reader:
@@ -119,10 +132,53 @@ def codex(path, offset, state, scan, *, on_meter=None):
             try:
                 event = json.loads(line)
                 pay = event.get('payload', {})
+                if event.get('type') == 'task_started':
+                    state['taskStarted'] = True
+                    state.pop('reviewCarry', None)
+                    continue
+                if event.get('type') == 'compacted':
+                    if not state.get('taskStarted') and last is None and not days:
+                        state['reviewCarry'] = True
+                    continue
                 if event.get('type') == 'turn_context':
                     state['model'] = pay.get('model')
                     if on_meter:
                         state['meterTurn'] = pay.get('turn_id')
+                    else:
+                        state['currentTurn'] = model_usage.digest(pay.get('turn_id'))
+                        state['currentRoot'] = model_usage.digest(pay.get('root_turn_id'))
+                    continue
+                if event.get('type') == 'token_usage_record':
+                    usage = pay.get('usage') or {}
+                    amount = usage.get('total_tokens')
+                    identity = model_usage.digest(pay.get('response_id'))
+                    if not identity or type(amount) is not int or not 0 < amount < 10**17:
+                        continue
+                    instant = parsed(event['timestamp'])
+                    if instant < born or (pay.get('thread_id') and pay['thread_id'] != thread):
+                        continue
+                    turn = model_usage.digest(pay.get('turn_id')) or state.get('currentTurn')
+                    root = model_usage.digest(pay.get('root_turn_id'))
+                    if not root and turn == state.get('currentTurn'):
+                        root = state.get('currentRoot')
+                    name = pay.get('model') or state.get('model')
+                    # An old client may emit the independent meter without a model or
+                    # a turn context. Leave its legacy, labelled counter in control.
+                    if not isinstance(name, str) or not name.strip():
+                        continue
+                    state.pop('reviewCarry', None)
+                    state['responsePending'] = state.get('responsePending', 0) + amount
+                    state['responseLast'] = amount
+                    if on_meter:
+                        state['meterTurn'] = pay.get('turn_id') or state.get('meterTurn')
+                    if claim is None:
+                        seen = state.setdefault('seenResponses', {})
+                        if identity in seen:
+                            continue
+                        seen[identity] = True
+                    elif not claim(identity):
+                        continue
+                    book(instant, name, amount, token_parts(usage, codex=True), turn, root)
                     continue
                 if event.get('type') != 'event_msg'  or pay.get('type') != 'token_count':
                     continue
@@ -150,21 +206,18 @@ def codex(path, offset, state, scan, *, on_meter=None):
                     # Settle already-booked increment-only events once, across scans and midnight.
                     amount = max(0, cumulative - last - pending)
                 totals = token_parts(info.get('total_token_usage') or {}, codex=True)
+                name = info.get('model') or pay.get('model') or state.get('model')
+                if name != model_usage.AUTO:
+                    state.pop('reviewCarry', None)
+                amount = model_usage.settle(state, amount, increment)
                 if amount > 0:
-                    if on_meter:
-                        on_meter(instant, state.get('meterTurn'))
-                    day = instant.date().isoformat()
-                    days[day] = days.get(day, 0) + amount
-                    label = add_usage(state,day,info.get('model') or pay.get('model') or state.get('model'),amount)
                     detail = token_parts(info.get('last_token_usage') or {}, codex=True)
                     if detail is None or sum(detail) != amount:
                         if totals is not None and previous_parts is not None and last is not None and cumulative >= last:
                             detail = [new - old for new, old in zip(totals, previous_parts)]
                         elif increment is None and totals is not None and cumulative == amount:
                             detail = totals
-                    add_parts(state, day, detail, amount)
-                    atlas_insights.meter(state, instant, label, amount, detail)
-                    state['meterTime'] = max(state.get('meterTime',0), instant.timestamp())
+                    book(instant, name, amount, detail, state.get('currentTurn'), state.get('currentRoot'))
                 if cumulative is not None:
                     pending = max(0, pending - (cumulative-last)) if last is not None and cumulative>=last else 0
                     last, previous_parts = cumulative, totals
@@ -336,7 +389,12 @@ def aggregate(db, snapshot, report_data, issues, remaining, available, extension
     today = dt.datetime.now(ZONE).date().isoformat()
     cx, ag = collections.Counter(), collections.Counter()
     models = collections.defaultdict(lambda: [collections.Counter(),collections.Counter()])
+    claude = extensions.pop('claudeDetail', {})
     parts = {}
+    for day, values in claude.get('parts',{}).items():
+        available_total = sum(extensions.get('extraDays',{}).get('claude',{}).get(day,{}).values())
+        if day not in marks.get('claude',{}) and 0 < sum(values) <= available_total:
+            parts[day] = {'claude':values}
     after = collections.Counter()
     cutoffs = report_data[2] if len(report_data)>2 else {day:cutoff for day in baseline}
     live_start = {day:(int(stamp)+1)*1000 for day,stamp in cutoffs.items()
@@ -416,6 +474,14 @@ def aggregate(db, snapshot, report_data, issues, remaining, available, extension
     extensions['sourceDiscovery'] = {p:dict(paths=sorted(set(evidence.get(p, []))), hasUsage=p in measured,
                                                  hasBalance=p in funded)
                                      for p in sorted(set(evidence) | measured | funded | historical | set(last_activity))}
+    coverage = extensions.pop('codexCoverage', None)
+    if coverage and 'codex' in extensions['sourceDiscovery']:
+        extensions['sourceDiscovery']['codex']['codexCoverage'] = coverage
+    if claude.get('locations'):
+        discovery_row = extensions['sourceDiscovery'].setdefault(
+            'claude',dict(paths=[],hasUsage=False,hasBalance=False))
+        # sourceDiscovery stays on this Mac. Only the existing 3-part aggregates travel.
+        discovery_row['claudeLocations'] = claude['locations']
     now = time.time()
     notices = list(issues) + [f'{p} 已跳过 {n} 条损坏记录' for p,n in ledger.errors.items()]
     for day,amount in baseline.items():
@@ -454,9 +520,13 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
     db = sqlite3.connect(state_dir/'index-v2.sqlite')
     db.execute('CREATE TABLE IF NOT EXISTS files (key TEXT PRIMARY KEY,source TEXT,path TEXT,ino INTEGER,size INTEGER,mtime INTEGER,offset INTEGER,mark TEXT,data TEXT)')
     db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value INTEGER)')
+    model_usage.prepare(db)
     previous = {k: (p,i,s,m,o,g) for k,p,i,s,m,o,g in db.execute('SELECT key,path,ino,size,mtime,offset,mark FROM files')}
     upgrade = {r[0] for r in db.execute("""SELECT key FROM files WHERE json_extract(data,'$.partsVersion') IS NOT 1
         OR (source IN ('app','cli','ide') AND json_extract(data,'$.modelIndexOffset') IS NOT offset)""")}
+    upgrade.update(r[0] for r in db.execute(
+        "SELECT key FROM files WHERE source='codex' AND json_extract(data,'$.responseVersion') IS NOT ?",
+        (model_usage.VERSION,)))
     files, issues, available = inventory(roots=sources.roots)
     # Older builds labeled a hand-selected IDE brain as App. Re-key only
     # when the previously indexed path identifies this exact transcript.
@@ -477,6 +547,7 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
         previous.pop(old_key)
         upgrade.discard(old_key)
     native_activity_days = {}
+    claude_detail = {}
     local_days = {}
     evidence = {p:list(paths) for p,paths in sources.paths.items()}
     readers = [(local_usage.collect, sources.cli_roots), (api_response_usage.collect, sources.custom),
@@ -484,7 +555,8 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
                (opencode_usage.collect, sources.agent_roots)]
     for read, roots in readers:
         reader_activity = {}
-        amounts, paths, warnings = read(HOME, state_dir, roots, activity_days=reader_activity)
+        options = {'claude': claude_detail} if read is local_usage.collect else {}
+        amounts, paths, warnings = read(HOME, state_dir, roots, activity_days=reader_activity, **options)
         issues.extend(warnings)
         for platform, day in reader_activity.items():
             native_activity_days[platform] = max(native_activity_days.get(platform, ''), day)
@@ -536,7 +608,10 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
             extensions = providers.read_sources(state_dir, HOME, files, scan, quotas.cache, sources=sources,
                                                 native_days=local_days, evidence=evidence, legacy_imports=old_imports)
             extensions['lastActivityDays'] = native_activity_days
+            extensions['claudeDetail'] = claude_detail
             extensions['workActivityWithoutTokens'] = work_coverage.unmetered(HOME, db, roots=codex_roots) if have_coverage else {}
+        extensions['codexCoverage'] = dict(homes=len(codex_roots), files=codex_files,
+                                            indexed=codex_files-len(waiting_codex))
         aggregate(db, snap, rep, issues, remaining, available, extensions, titles,
                   desktop_usage=desktop_usage, activity=unmetered, lookup=lookup)
         if migrate:
@@ -568,6 +643,8 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
                 pass
         pending.append((key,src,path,stat))
     pending.sort(key=lambda row:(row[1]=='codex', -row[3].st_mtime))
+    codex_files = sum(src == 'codex' for src,_,_ in files.values())
+    waiting_codex = {key for key,src,_,_ in pending if src=='codex'}
     if pending and quotas.jobs:
         publish(len(pending))
     last_publish = time.monotonic()
@@ -580,16 +657,23 @@ def collect_locked(state_dir, scan, quotas, sources, *, local_only=False):
                 offset = prev[4]
                 state = json.loads(db.execute('SELECT data FROM files WHERE key=?',(key,)).fetchone()[0])
             if src == 'codex':
-                end = codex(path, offset, state, scan)
+                if not db.in_transaction:
+                    db.execute('BEGIN')
+                with model_usage.checkpoint(db, key, not offset) as claim:
+                    end = codex(path, offset, state, scan, claim=claim)
+                    state.update(responseVersion=model_usage.VERSION, insightVersion=1, partsVersion=1)
+                    mark = '' if path.suffix=='.zst' else boundary(path,end)
+                    db.execute('INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?,?,?)',
+                               (key,src,str(path),stat.st_ino,stat.st_size,stat.st_mtime_ns,end,mark,json.dumps(state,separators=(',',':'))))
+                waiting_codex.discard(key)
             else:
                 end = anti(path, offset, state, track_models=session_ranks.session_id(key) is not None)
                 state['modelIndexOffset'] = end
-            if not offset or state.get('insightVersion') == 1:
-                state['insightVersion'] = 1
-            state['partsVersion'] = 1
-            mark = '' if path.suffix=='.zst' else boundary(path,end)
-            db.execute('INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?,?,?)',
-                       (key,src,str(path),stat.st_ino,stat.st_size,stat.st_mtime_ns,end,mark,json.dumps(state,separators=(',',':'))))
+                if not offset or state.get('insightVersion') == 1:
+                    state['insightVersion'] = 1
+                state['partsVersion'] = 1
+                db.execute('INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?,?,?)',
+                           (key,src,str(path),stat.st_ino,stat.st_size,stat.st_mtime_ns,end,boundary(path,end),json.dumps(state,separators=(',',':'))))
         except (ValueError, OSError, KeyError, OverflowError):
             issues.append(('Codex' if src=='codex' else 'Anti-Gravity')+' 部分文件待重试')
         if time.monotonic()-last_publish > 5 or any(job.done() for job in quotas.jobs):

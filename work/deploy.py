@@ -15,8 +15,8 @@ import tempfile
 WORK = Path(__file__).resolve().parent
 SRC = WORK / "src"
 NAME = "Agent用量.app"
-VERSION = "1.17.1"
-BUILD = "51"
+VERSION = "1.20.0"
+BUILD = "59"
 MINIMUM = "14.0"
 COMMON = ["AtlasLab", "DeviceUsageSnapshot", "DeviceCloudTransport", "DeviceSync", "DeviceSyncViews", "Dashboard", "UsagePanel", "Model", "Balances", "AccountTiers", "Shares"]
 
@@ -131,7 +131,7 @@ def build_app(build_dir, prefix, cloud):
             shutil.copyfile(SRC / "marks/LICENSE.txt", resources / "Provider-Icons-LICENSE.txt")
         resources = contents / "Resources"
         shutil.copyfile(WORK / "macos/AgentUsage.icns", resources / "AgentUsage.icns")
-        for name in ["collect.py", "atlas_insights.py", "providers.py", "discovery.py", "local_usage.py", "codex_quota.py", "live_quota.py",
+        for name in ["collect.py", "atlas_insights.py", "providers.py", "discovery.py", "local_usage.py", "claude_profiles.py", "model_usage.py", "codex_quota.py", "live_quota.py",
                      "codex_activity.py", "codex_desktop_usage.py", "work_coverage.py", "quota_history.py",
                      "session_ranks.py", "anti_models.py", "community.py", "api_response_usage.py", "ark_usage.py",
                      "tokenhub_usage.py", "workbuddy_usage.py", "vscode_agent_usage.py", "opencode_usage.py",

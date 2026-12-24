@@ -169,6 +169,15 @@ class Sources:
                     app = directory/(name+'.app')
                     if (app/'Contents/Info.plist').is_file():
                         evidence(provider, app)
+        # A desktop clone is installation evidence only. Never use it as a log root.
+        clones = home/'Library/Application Support/claude-multiprofile/apps'
+        try:
+            if clones.is_dir() and clones.resolve() == home.resolve()/clones.relative_to(home):
+                for app in sorted(clones.glob('Claude *.app')):
+                    if not app.is_symlink() and (app/'Contents/Info.plist').is_file():
+                        evidence('claude',app)
+        except (OSError, RuntimeError):
+            pass
         local_context = {'codex':bool(self.codex_homes or any(s=='codex' for s,_ in self.roots)),
                          'anti':any(s in ('app','cli','ide') for s,_ in self.roots)
                                 or (home/'.gemini/antigravity-cli').is_dir()}

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1"><img src="https://img.shields.io/badge/版本-v1.17.1-d4af37?style=flat-square" alt="版本 v1.17.1" /></a>
+  <a href="https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0"><img src="https://img.shields.io/badge/版本-v1.20.0-d4af37?style=flat-square" alt="版本 v1.20.0" /></a>
   <img src="https://img.shields.io/badge/平台-macOS%2014%2B%20%7C%20iOS%2017%2B-000000?style=flat-square&logo=apple" alt="支持 macOS 14+ 与 iOS 17+" />
   <img src="https://img.shields.io/badge/技术栈-SwiftUI%20%26%20WidgetKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="原生 SwiftUI 与 WidgetKit" />
   <img src="https://img.shields.io/badge/隐私-100%25%20本地采集%20%C2%B7%20无需%20API%20Key-16a34a?style=flat-square" alt="纯本地运行，无需 API Key" />
@@ -19,7 +19,9 @@
 > **今天的 Token 花在哪儿了？**<br>
 > **The Path of Tokens（TPT）**（`Xzhisan/ThePathOfTokens`）是一款开源、**在本机解析用量的 SwiftUI macOS 看板与 iPhone WidgetKit 小组件**。无需交出 API Key 或搭建代理，就能把 **Codex、Claude Code、Antigravity（Anti-Gravity）、Cursor、Gemini CLI、Cline、Roo Code、Kilo Code、OpenCode、Devin、Windsurf、GitHub Copilot、DeepSeek** 等 **21 款 AI 工具与模型平台**的用量和剩余额度放进一张 Mac 看板。把它固定在副屏上，随时看今天用了多少；遇到一个特别亮的格子，点开就能回看那天在忙什么。
 
-**[下载 Mac 版 · v1.17.1](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.17.1/TokenAtlas-1.17.1-macOS-arm64.zip)** · [更新说明与校验](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1) · [接入更多工具](work/src/Provider-API.md) · [查看长报样张](docs/assets/tpt-overview.png) · [个人版功能预览](https://xzhisan.github.io/ThePathOfTokens/zh/#preview)
+**[下载 Mac 版 · v1.20.0](https://github.com/Xzhisan/ThePathOfTokens/releases/download/v1.20.0/ThePathOfTokens-1.20.0-macOS-arm64.zip)** · [更新说明与校验](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0) · [接入更多工具](work/src/Provider-API.md) · [查看长报样张](docs/assets/tpt-overview.png) · [个人版功能预览](https://xzhisan.github.io/ThePathOfTokens/zh/#preview)
+
+**Mac 1.20.0（59）** 支持分开查看 Claude Code 配置目录中的用量，独立目录须手动启用。可分别检查输入、缓存写入、缓存读取和输出。Codex 总量包含缓存读取。在「数据来源」查看 Codex 的本机会话索引进度。点「多账号…」可添加其他 CODEX_HOME 目录，包含会话和归档。只有云端活动、缺少本机计量的会话无法补算。官方周额度单独显示，不能用百分比反推 Token。
 
 ![TPT Mac 小组件与看板示例，当日合计 3.25 亿 Token，Codex 占 56%，Antigravity 占 33%，Cursor 占 11%](docs/images/dashboard-demo.png)
 
@@ -57,15 +59,15 @@ TPT 只将来源明确计数的 Token 计入用量图表；积分、余额、剩
 
 ![TPT 成就示例，已获得 14 枚奖章，最长连续使用 112 天，下方展示其中 7 项的进度](docs/images/awards-demo.png)
 
-在公开版 v1.17.1 中，第一次单日突破、连续使用一个月、同一天尝试多种模型……**20 枚成就奖章**会从已有历史记录里找回首次达成的那一天。单日满 **15 亿 Token** 亮起纯金色，满 **20 亿**再加流动光泽和金边。想分享时，一键生成月报、年报或历史长图，图中会自动隐去账号、项目名和会话标题。
+在公开版 v1.20.0 中，第一次单日突破、连续使用一个月、同一天尝试多种模型……**20 枚成就奖章**会从已有历史记录里找回首次达成的那一天。单日满 **15 亿 Token** 亮起纯金色，满 **20 亿**再加流动光泽和金边。想分享时，一键生成月报、年报或历史长图，图中会自动隐去账号、项目名和会话标题。
 
 *以上示例均使用虚构数据。* [用量与成就怎么算](docs/usage-insights.md) · [长报文案模板](docs/usage-report-template.md)
 
 ---
 
-## 个人版功能预览 · v1.17.2（52）
+## 个人版功能预览
 
-以下功能已在个人版实现。公开版 **v1.17.1** 包含 20 枚奖章和预设长图。
+以下功能已在个人版实现。公开版 **v1.20.0** 包含 20 枚奖章和预设长图。
 
 - **32 枚奖章，14 枚可重复获得。** 点开奖章可以查看获得次数、首次、最近和历次获奖日期。连续使用 14 天能拿到两次「一周不落」。单日奖章每天各计一次，「勤奋月」要求当月活跃满 20 天，「完美月份」要求当月每天都有用量。按 UTC+8 从历史记录回算，重复同步不会多算。
 - **iPhone Duo 展开双栏。** 横竖屏下，左栏显示近 14 天趋势和近 7 天来源占比，右栏显示奖章、额度和同步状态。洞察页把近 28 天日历与时段分布放在一起。奖章墙随可用宽度调整列数，宽屏下每组 8 枚可排成一行。收起屏幕或调大字号后，首页和洞察页会切回单栏。
@@ -145,9 +147,9 @@ open work/phone/AgentUsagePhone.xcodeproj
 </details>
 
 <details>
-<summary><strong>为什么 v1.17.1 的下载文件还叫 TokenAtlas？</strong></summary>
+<summary><strong>如何统计第二个 Claude Code 配置的用量？</strong></summary>
 
-The Path of Tokens（TPT）是 Xzhisan 原 TokenAtlas 项目的新名称。v1.17.1 安装包和校验值保持不变。使用新版源码构建后，导出长图会显示 TPT。在 Mac 和 iPhone 上仍可搜索「Agent 用量」。
+在 Mac 打开「数据来源 → Claude → 数据位置」，核对提示的 projects 目录，点「启用此目录」。没有提示时用「添加位置」选取目录。共用目录的账号只能看合计，跨目录的同一消息 ID 只计一次。配置名和路径仅保存在本机。
 
 </details>
 

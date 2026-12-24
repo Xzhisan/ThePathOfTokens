@@ -27,6 +27,25 @@ import Foundation
         let arguments = CommandLine.arguments
         guard let snapshot = Snapshot.read(URL(fileURLWithPath: arguments[1])),
               let day = Calendar8.iso.date(from: arguments[2]) else { exit(2) }
+        if arguments.last == "check-profile-privacy" {
+            let rows = snapshot.sourceDiscovery?["claude"]?.claudeLocations ?? []
+            precondition(rows.count == 2 && rows.allSatisfy { $0.enabled && $0.missingParts == 0 })
+            precondition(rows.contains { $0.name == "fixturePink" && $0.parts == [1,2,3,7] && $0.total == 13 })
+            let mix = snapshot.tokenMix(day: day, provider: .claude)
+            precondition(mix.counts == [6,6,11,0])
+            let phone = PhoneSnapshot(source: snapshot, style: .sectors, tiers: [:], order: QuotaOrder())
+            precondition(phone.mix(scope: "all", provider: "claude").counts == mix.counts)
+            let device = DeviceUsageSnapshot(snapshot: snapshot, accountID: 1, deviceID: UUID(), label: "test")!
+            precondition(device.days[arguments[2]]?["claude"]?.parts == [6,6,11])
+            for data in try [JSONEncoder().encode(phone),device.encoded()] {
+                let encoded = String(decoding: data, as: UTF8.self)
+                for word in ["fixturePink",".claude","projects","sourceDiscovery","claudeLocations","codexCoverage","other-config"] {
+                    precondition(!encoded.contains(word))
+                }
+            }
+            print("PASS")
+            return
+        }
         if arguments.count == 4 {
             let history = Calendar8.iso.date(from: arguments[3])!
             let chart = snapshot.chart(ending: day, weeks: 26)
@@ -100,7 +119,7 @@ class DiscoveryTests(unittest.TestCase):
         probe = root / 'ReadFixture.swift'
         probe.write_text(SWIFT_READER, encoding='utf-8')
         cls.reader = root / 'read-summary'
-        sources = [WORK / 'src' / (v + '.swift') for v in ('Model','Shares','Balances','AccountTiers','UsagePanel','Dashboard')]
+        sources = [WORK / 'src' / (v + '.swift') for v in ('Model','Shares','Balances','AccountTiers','UsagePanel','Dashboard','DeviceUsageSnapshot')]
         sources += [WORK / 'phone' / (v + '.swift') for v in ('UsageInsights','UsageRarity','PhoneSync','SharePosterData','SharePosterRenderer','SharePosterExport')]
         subprocess.run(['xcrun','--sdk','macosx','swiftc','-target',platform.machine()+'-apple-macos14.0',
                         '-module-cache-path',root/'cache', *shlex.split(os.environ.get('SWIFTFLAGS', '')),
@@ -357,6 +376,34 @@ class DiscoveryTests(unittest.TestCase):
         append_event(path, claude_event('second', output=7))
         obj = self.collect()
         self.assert_totals(obj, 23)
+
+    def test_claude_profile_opt_in_and_private_details(self):
+        primary = self.home/'.claude/projects/example/session.jsonl'
+        other = self.home/'other-config/projects/example/session.jsonl'
+        append_event(primary, claude_event('first'))
+        append_event(other, claude_event('second',output=7))
+        launcher = self.home/'Library/Application Support/claude-multiprofile/apps/Claude max.app'
+        (launcher/'Contents').mkdir(parents=True)
+        (launcher/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'Claude max'}))
+        append_event(launcher/'ignored.jsonl',claude_event('unrelated'))
+        save(self.home/'.config/claude-multiprofile/profiles.json',
+             {'profiles':[{'name':'fixturePink','code':{'configDir':str(other.parents[2].resolve())}}]})
+        obj = self.collect()
+        self.assert_totals(obj,10)
+        discovery = obj['sourceDiscovery']['claude']
+        self.assertEqual(set(discovery['paths']),{str(primary.parents[1].resolve()),str(launcher)})
+        row = next(item for item in discovery['claudeLocations'] if item['name']=='fixturePink')
+        self.assertFalse(row['enabled'])
+        self.assertEqual(row['files'],0)
+        save(self.state/'source-paths.json',{'claude':[row['path']]})
+        for _ in range(2):
+            obj = self.collect()
+            self.assert_totals(obj,23)
+            self.assertEqual(obj['tokenParts'][DAY]['claude'],[6,6,11])
+            self.assertEqual(obj['sourceDiscovery']['claude']['hasUsage'],True)
+            if self.reader:
+                result = subprocess.check_output([self.reader,self.summary,DAY,'check-profile-privacy'],timeout=15)
+                self.assertEqual(result.strip(),b'PASS')
 
     def test_gemini_only(self):
         path = self.home/'.gemini/tmp/example/chats/session-fixture.json'

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sqlite3
+import claude_profiles
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -58,7 +59,9 @@ def claude_event(row):
     buckets = usage.get('cache_creation')
     if 'cache_creation_input_tokens' not in usage and isinstance(buckets, dict):
         creation = count(buckets.get('ephemeral_5m_input_tokens')) + count(buckets.get('ephemeral_1h_input_tokens'))
-    total = creation + sum(count(usage.get(key)) for key in ('input_tokens', 'cache_read_input_tokens', 'output_tokens'))
+    detail = (count(usage.get('input_tokens')), creation, count(usage.get('cache_read_input_tokens')),
+              count(usage.get('output_tokens')))
+    total = sum(detail)
     stamp = row.get('timestamp')
     day = day_of(stamp)
     if not day or not total or message.get('model') == '<synthetic>':
@@ -69,7 +72,7 @@ def claude_event(row):
     event = identifier(message.get('id')) or identifier(row.get('requestId')) or identifier(row.get('uuid'))
     if not event:
         return None
-    return digest(event), day, model, total
+    return digest(event), day, model, total, detail
 
 
 def gemini_event(row, session):
@@ -184,17 +187,21 @@ def roots_for(home, custom, provider):
         if not isinstance(value, (str, os.PathLike)) or not value:
             continue
         root = Path(value).expanduser()
+        if provider == 'claude' and root.suffix.lower() == '.app':
+            continue
         children = ('projects', '.claude/projects') if provider == 'claude' else ('tmp', '.gemini/tmp')
         standard = [root/suffix for suffix in children if (root/suffix).is_dir()]
         # A selected home/config root should only be searched inside native log folders.
-        if standard:
+        if provider == 'claude' and root.name == 'projects':
+            roots.append(root)
+        elif standard:
             roots.extend(standard)
         elif root.resolve() not in (home.resolve(), Path('/')) and root.name not in ('.claude', '.gemini'):
             roots.append(root)
     return sorted({root.resolve() for root in roots}, key=str)
 
 
-def discover(home, custom, issues):
+def discover(home, custom, issues, owners=None):
     files, evidence = {}, {}
     for provider in PROVIDERS:
         for root in roots_for(home, custom, provider):
@@ -219,7 +226,13 @@ def discover(home, custom, issues):
                     if not matches:
                         continue
                     path = Path(folder)/name
-                    files[digest(provider, str(path))] = (provider, path)
+                    if provider == 'claude' and path.is_symlink():
+                        continue
+                    identity = digest(provider, str(path))
+                    files[identity] = (provider, path)
+                    if provider == 'claude' and owners is not None:
+                        # Prefer the enclosing projects root for overlapping hand-picked subfolders.
+                        owners.setdefault(identity, root)
                     found = True
             if found:
                 evidence.setdefault(provider, []).append(str(root))
@@ -272,8 +285,10 @@ def anchor(stream, offset):
     return hashlib.sha256(stream.read(min(128, offset)) + tail).digest()
 
 
-def store_event(db, key, provider, row, modified):
-    event, day, model, tokens = row
+def store_event(db, key, provider, row, modified, origin=None):
+    event, day, model, tokens = row[:4]
+    if provider == 'claude':
+        before = claude_profiles.allocation(db,event)
     # Only revise the two affected daily-model buckets. A busy transcript must
     # not cause a full history scan every time the desktop collector wakes up.
     lookup = '''SELECT day,model,tokens FROM events WHERE provider=? AND event=?
@@ -286,6 +301,8 @@ def store_event(db, key, provider, row, modified):
               AND (excluded.tokens,excluded.model,excluded.day) != (events.tokens,events.model,events.day))
               OR (excluded.tokens=events.tokens AND events.model='未注明模型' AND excluded.model!='未注明模型')""",
         (key, provider, event, day, model, tokens, modified))
+    if provider == 'claude':
+        claude_profiles.record(db,key,event,day,model,tokens,row[4],origin,before)
     if not change.rowcount:
         return
     current = db.execute(lookup, identity).fetchone()
@@ -300,14 +317,14 @@ def store_event(db, key, provider, row, modified):
                   DO UPDATE SET tokens=summary.tokens+excluded.tokens''', (provider,new_day,new_model,new_tokens))
 
 
-def update_file(db, key, provider, path, stamp, old, today):
+def update_file(db, key, provider, path, stamp, old, today, origin=None, backfill=False):
     with path.open('rb') as stream:
         initial = os.fstat(stream.fileno())
         live = (initial.st_dev, initial.st_ino, initial.st_size, initial.st_mtime_ns)
         if live != stamp:
             raise OSError('file changed')
         # Both CLIs append JSONL records. Legacy Gemini JSON is a whole-session document.
-        append = (path.suffix == '.jsonl' and old and old[0:2] == stamp[0:2] and stamp[2] > old[2]
+        append = (not backfill and path.suffix == '.jsonl' and old and old[0:2] == stamp[0:2] and stamp[2] > old[2]
                   and old[7] is not None and old[4] > 0 and anchor(stream, old[4]) == old[5])
         start = old[4] if append else 0
         session = old[6] if append else digest(path.stem).hex()
@@ -317,7 +334,7 @@ def update_file(db, key, provider, path, stamp, old, today):
             stream.seek(0)
         # NULL marks files indexed by a version that only read token records.
         # Replay those files once even when unchanged; their counts are already current.
-        only_activity = old is not None and old[:4] == stamp and old[7] is None
+        only_activity = not backfill and old is not None and old[:4] == stamp and old[7] is None
         latest = (old[7] or '') if old else ''
         if path.suffix == '.jsonl':
             reader = jsonl(stream, start, provider, session)
@@ -344,26 +361,40 @@ def update_file(db, key, provider, path, stamp, old, today):
                 if day <= today:
                     latest = max(latest, day)
                 if event and not only_activity:
-                    store_event(db, key, provider, event, stamp[3])
+                    store_event(db, key, provider, event, stamp[3], origin)
         # Never commit a mix of two file revisions. The next collection retries.
         final = os.fstat(stream.fileno())
         if live != (final.st_dev, final.st_ino, final.st_size, final.st_mtime_ns):
             raise OSError('file changed')
+        if provider == 'claude':
+            db.execute('INSERT OR REPLACE INTO claude_scanned VALUES(?,?,?)', (key,stamp[2],stamp[3]))
         mark = anchor(stream, offset) if path.suffix == '.jsonl' else None
         db.execute('''INSERT OR REPLACE INTO files
             (file,provider,device,inode,size,mtime,offset,anchor,scope,last_activity_day)
             VALUES (?,?,?,?,?,?,?,?,?,?)''', (key, provider, *stamp, offset, mark, session, latest))
 
 
-def collect(home, state, custom_roots=None, *, activity_days=None):
+def collect(home, state, custom_roots=None, *, activity_days=None, claude=None):
     """Return counts, evidence roots and issues. Populate activity_days from dated interactions if supplied."""
     issues = set()
-    files, evidence = discover(home, custom_roots if isinstance(custom_roots, dict) else {}, issues)
+    roots = custom_roots if isinstance(custom_roots, dict) else {}
+    owners, members, indexed = {}, {}, set()
+    files, evidence = discover(home, roots, issues, owners)
+    for identity, path in owners.items():
+        members.setdefault(claude_profiles.key(path),set()).add(identity)
+    candidates = claude_profiles.suggestions(home) if claude is not None else {}
+    enabled = {r for r in roots_for(home,roots,'claude') if r.is_dir() or r.is_file()}
+    today = datetime.now(ZONE).date().isoformat()
+
+    def describe(totals, daily):
+        if claude is not None:
+            claude.update(claude_profiles.describe(home,enabled,candidates,members,indexed,daily,totals.get('claude',{}),today))
+
     cache = Path(state)/CACHE
     if not files and not cache.exists():
+        describe({}, ())
         return {}, evidence, sorted(issues)
     totals = {}
-    today = datetime.now(ZONE).date().isoformat()
     latest = {}
     try:
         cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -381,17 +412,25 @@ def collect(home, state, custom_roots=None, *, activity_days=None):
                           (provider,event,revision DESC,tokens DESC,day,model,file)''')
             db.execute('''CREATE TABLE IF NOT EXISTS summary (provider TEXT,day TEXT,model TEXT,tokens INTEGER,
                           PRIMARY KEY(provider,day,model)) WITHOUT ROWID''')
+            scanned = claude_profiles.prepare(db)
             existing = dict((row[0], row[1:]) for row in db.execute('SELECT file,device,inode,size,mtime,offset,anchor,scope,last_activity_day FROM files'))
             for key, (provider, path) in files.items():
                 try:
                     info = path.stat()
                     stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
                     old = existing.get(key)
-                    if old and old[:4] == stamp and old[7] is not None:
+                    # A pre-1.20 index has only totals. Replay available files once, in place.
+                    backfill = provider == 'claude' and old and scanned.get(key) != old[2:4]
+                    if old and not backfill and old[:4] == stamp and old[7] is not None:
+                        if provider == 'claude':
+                            indexed.add(key)
                         continue
                     db.execute('SAVEPOINT transcript')
                     try:
-                        update_file(db, key, provider, path, stamp, old, today)
+                        origin = claude_profiles.key(owners[key]) if provider == 'claude' else None
+                        update_file(db, key, provider, path, stamp, old, today, origin, backfill)
+                        if provider == 'claude':
+                            indexed.add(key)
                     except BaseException:
                         db.execute('ROLLBACK TO transcript')
                         raise
@@ -401,6 +440,8 @@ def collect(home, state, custom_roots=None, *, activity_days=None):
                     issues.add(LABEL[provider] + ' · 部分会话记录待重新读取')
             for provider, day, model, tokens in db.execute('SELECT provider,day,model,tokens FROM summary WHERE tokens>0'):
                 totals.setdefault(provider, {}).setdefault(day, {})[model] = tokens
+            if claude is not None:
+                describe(totals,db.execute('SELECT origin,day,fresh,created,cached,output FROM claude_daily'))
             if activity_days is not None:
                 latest = dict(db.execute("""SELECT provider,MAX(last_activity_day) FROM files
                     WHERE last_activity_day>'' GROUP BY provider"""))

@@ -82,6 +82,11 @@ with tempfile.TemporaryDirectory() as folder:
     context = json.dumps(dict(type='turn_context',payload={'model':'another-model'})).encode()
     assert not meter._matches([context,json.dumps(raw).encode()],candidates)
     assert len(meter._matches([json.dumps(raw).encode()]*2,candidates)) == 1
+    receipt = json.dumps(dict(type='token_usage_record',timestamp=midpoint,payload=dict(
+        response_id='example',model='gpt-6-luna',usage=payout))).encode()
+    assert len(meter._matches([receipt],candidates)) == 1
+    same_time = [('different', *candidates[0][1:])]
+    assert len(meter._matches([receipt,receipt,json.dumps(raw).encode()],candidates+same_time)) == 1
     mismatch = dict(raw, payload=dict(type='token_count',info={'last_token_usage':dict(payout,cached_input_tokens=0)}))
     assert not meter._matches([json.dumps(mismatch).encode()],candidates)
 print('Verified strict desktop meter parsing, midnight, partial writes, rotations, stable identities and rollout overlap.')

@@ -8,9 +8,15 @@
 - **Official Website**: https://xzhisan.github.io/ThePathOfTokens/
 - **Author**: Xzhisan
 - **What it IS**: An open-source native SwiftUI macOS 14+ (Apple Silicon) desktop dashboard and iOS 17+ WidgetKit companion app for developers using multiple AI coding agents and IDEs.
-- **Project identity**: The Path of Tokens (TPT) is the current name of Xzhisan’s Mac and iPhone app, previously called TokenAtlas. The v1.17.1 ZIP keeps its original filename and checksum. New builds label exported images TPT. The Apple app name remains Agent 用量.
+- **Project identity**: The Path of Tokens (TPT) is the current name of Xzhisan’s Mac and iPhone app, previously called TokenAtlas. The Mac archive is ThePathOfTokens-1.20.0-macOS-arm64.zip. Exported images use TPT. The Apple app name remains Agent 用量.
 
-## Public capabilities — v1.17.1
+## Usage coverage on Mac
+
+On Mac, open 数据来源 → Claude → 数据位置. Check the suggested projects folder, then click 启用此目录. Use 添加位置 to add a different folder. Profiles sharing a folder share a total. Each message ID counts once across folders. Profile names and paths stay on this Mac.
+
+Codex totals include cache reads. Check indexing in 数据来源. Use 多账号 next to Codex to add other CODEX_HOME folders, including sessions and archives. Cloud-only activity without local token counts cannot be measured. The official weekly quota is a separate reading.
+
+## Public capabilities — v1.20.0
 
 - **21 Supported AI Tools & Providers**: Auto-discovers local logs or imports official reports for Codex (incl. multi-account & GPT Work), Claude Code, Antigravity (Anti-Gravity), Cursor, Gemini CLI, Cline, Roo Code, Kilo Code, OpenCode, Devin (including Windsurf and Windsurf - Next), GitHub Copilot, CodeBuddy, WorkBuddy, OpenAI, DeepSeek, Grok, Kimi, Qwen, Doubao (Volcengine Ark), Tencent Hunyuan, and Tencent TokenHub.
 - **Privacy-First Local Architecture**: Reads existing local session logs and SQLite databases directly on macOS. Never requests API keys and never proxies LLM traffic.
@@ -19,9 +25,9 @@
 - **Gold Peak Days & 20 Achievements**: Days >= 1.5B tokens highlight solid gold; days >= 2B add animated gold sheen. 20 retroactive badges across cumulative volume, single-day breakthroughs, streaks, and multi-tool exploration.
 - **Multi-Device Sync & Shareable Posters** — Optional iCloud Drive sync shares daily source and model totals between your Macs. The iPhone snapshot can also include hourly totals and the titles and IDs of ranked sessions. Local paths, project aliases and custom model prices stay on your Mac. Shared posters omit account IDs, project names and session titles.
 
-## Private build preview — v1.17.2 (52)
+## Private build preview
 
-The public v1.17.1 release includes 20 badges and preset reports. The following features are only in a private build.
+The public v1.20.0 release includes 20 badges and preset reports. The following features are only in a private build.
 
 - 32 badges, 14 repeatable. Each shows an earn count and the dates it was earned. Replaying identical history does not increase counts.
 - iPhone Duo adapts the dashboard and Insights to two columns when unfolded, in portrait and landscape.
@@ -35,6 +41,6 @@ The public v1.17.1 release includes 20 badges and preset reports. The following 
 - [Supported AI Tools & Local Paths](https://xzhisan.github.io/ThePathOfTokens/supported-tools.html)
 - [Full Machine-Readable Reference](https://xzhisan.github.io/ThePathOfTokens/llms-full.txt)
 - [GitHub Repository](https://github.com/Xzhisan/ThePathOfTokens)
-- [Latest Release (v1.17.1)](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.17.1)
+- [Latest Release (v1.20.0)](https://github.com/Xzhisan/ThePathOfTokens/releases/tag/v1.20.0)
 - [Provider API v1 Documentation](https://github.com/Xzhisan/ThePathOfTokens/blob/main/work/src/Provider-API.md)
 - [Usage Insights & Privacy Specification](https://github.com/Xzhisan/ThePathOfTokens/blob/main/docs/usage-insights.md)

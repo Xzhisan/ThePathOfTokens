@@ -242,7 +242,36 @@ private final class SnapshotReader {
     }
 }
 
+// These settings diagnostics only describe the Mac that produced this summary.
+// Neither the iPhone nor the multi-Mac payload contains SourceDiscovery.
+struct ClaudeLocation: Codable, Identifiable {
+    let name: String
+    let path: String?
+    let enabled: Bool
+    let files, indexed: Int
+    let total, today: Int64
+    let parts: [Int64]
+    let lastDay: String?
+    var id: String { path ?? "unattributed" }
+    var suggested: Bool { !enabled && path != nil }
+    var missingParts: Int64 {
+        var left = total
+        guard parts.count == 4, total >= 0 else { return total }
+        for value in parts {
+            guard value >= 0, value <= left else { return total }
+            left -= value
+        }
+        return left
+    }
+}
+
+struct CodexCoverage: Codable {
+    let homes, files, indexed: Int
+}
+
 struct SourceDiscovery: Codable {
+    var claudeLocations: [ClaudeLocation]? = nil
+    var codexCoverage: CodexCoverage? = nil
     let paths: [String]
     let hasUsage: Bool
     let hasBalance: Bool
