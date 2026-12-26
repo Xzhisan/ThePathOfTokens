@@ -207,6 +207,7 @@ enum Service {
                     localData = snapshot
                     self.devices = devices
                     data = display
+                    AppDelegate.shared?.updateSummary(display)
                 }
                 if style != quotaStyle { quotaStyle = style }
                 if phonePublished != phone?.published { phonePublished = phone?.published }
@@ -230,9 +231,18 @@ enum Service {
         } catch { deviceError = error.localizedDescription }
     }
     @Published private(set) var checkingQuotas = false
+    @Published private(set) var lastRefreshDuration: TimeInterval?
     private var pendingQuotaRefresh = false
     private var pendingPhoneRefresh = false
-    func refresh(forcePhone: Bool = false, forceQuotas: Bool = false) {
+    func autoRefresh() {
+        guard !busy else { return }
+        if let updated = localData?.updated, Date().timeIntervalSince1970 - updated < 55 {
+            read()
+            return
+        }
+        refresh(localOnly: true)
+    }
+    func refresh(forcePhone: Bool = false, forceQuotas: Bool = false, localOnly: Bool = false, wait: Bool = false) {
         if forceQuotas { checkingQuotas = true }
         if busy {
             pendingQuotaRefresh = pendingQuotaRefresh || forceQuotas
@@ -240,16 +250,18 @@ enum Service {
             return
         }
         busy=true
+        let startedAt = Date()
         Task.detached(priority:.utility) {
-            let ok=Service.collect(forcePhone: forcePhone, forceQuotas: forceQuotas)
-            if ok { _ = try? await DeviceSync.sync(Snapshot.read()) }
+            let ok=Service.collect(forcePhone: forcePhone, forceQuotas: forceQuotas, localOnly: localOnly, wait: wait)
+            if ok && !localOnly { _ = try? await DeviceSync.sync(Snapshot.read()) }
+            let elapsed = Date().timeIntervalSince(startedAt)
             await MainActor.run {
-                self.busy=false; self.error = !ok; self.read()
+                self.busy=false; self.error = !ok; self.lastRefreshDuration = elapsed; self.read()
                 if self.pendingQuotaRefresh || self.pendingPhoneRefresh {
                     let quota = self.pendingQuotaRefresh, phone = self.pendingPhoneRefresh
                     self.pendingQuotaRefresh = false
                     self.pendingPhoneRefresh = false
-                    self.refresh(forcePhone: phone, forceQuotas: quota)
+                    self.refresh(forcePhone: phone, forceQuotas: quota, wait: true)
                 } else { self.checkingQuotas = false }
             }
         }
@@ -261,14 +273,221 @@ enum Service {
         }
     }
 }
+private final class MainWindowCloseProxy: NSObject, NSWindowDelegate {
+    weak var original: NSWindowDelegate?
+    let onClose: @MainActor (NSWindow) -> Bool
+    init(original: NSWindowDelegate?, onClose: @escaping @MainActor (NSWindow) -> Bool) {
+        self.original = original
+        self.onClose = onClose
+    }
+    override func responds(to aSelector: Selector!) -> Bool {
+        if super.responds(to: aSelector) { return true }
+        return original?.responds(to: aSelector) ?? false
+    }
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if super.responds(to: aSelector) { return self }
+        return original
+    }
+    @MainActor func windowShouldClose(_ sender: NSWindow) -> Bool {
+        onClose(sender)
+    }
+}
+
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+    static weak var shared: AppDelegate?
+    var isQuitting = false
+    weak var mainWindow: NSWindow?
+    var onRefresh: (() -> Void)?
+    private var statusItem: NSStatusItem?
+    private var summaryItem: NSMenuItem?
+    private var themeItems: [AppTheme: NSMenuItem] = [:]
+    private var closeProxy: MainWindowCloseProxy?
+    private var themeSub: AnyCancellable?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.shared = self
+        applyAppearance(ThemePreferences.shared.mode)
+        themeSub = ThemePreferences.shared.$mode.receive(on: RunLoop.main).sink { [weak self] mode in
+            self?.applyAppearance(mode)
+        }
+        setupStatusItem()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { showMainWindow() }
+        return true
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        isQuitting = true
+        return .terminateNow
+    }
+
+    func attachMainWindow(_ window: NSWindow) {
+        guard mainWindow !== window else { return }
+        mainWindow = window
+        if !(window.delegate is MainWindowCloseProxy) {
+            let proxy = MainWindowCloseProxy(original: window.delegate) { [weak self] target in
+                guard let self, !self.isQuitting else { return true }
+                target.orderOut(nil)
+                return false
+            }
+            closeProxy = proxy
+            window.delegate = proxy
+        }
+    }
+
+    func showMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = mainWindow {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        if let fallback = NSApp.windows.first(where: { $0.canBecomeMain && !($0.identifier?.rawValue.contains("Settings") ?? false) }) {
+            if fallback.isMiniaturized { fallback.deminiaturize(nil) }
+            fallback.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func updateSummary(_ snapshot: Snapshot?) {
+        guard let summaryItem else { return }
+        if let snapshot {
+            let today = compact(snapshot.total(Date()))
+            let total = compact(snapshot.lifetime)
+            summaryItem.title = "今日 \(today) · 累计 \(total)"
+        } else {
+            summaryItem.title = "Agent 用量"
+        }
+    }
+
+    private func applyAppearance(_ mode: AppTheme) {
+        NSApp.appearance = mode.nsAppearance
+        for (option, item) in themeItems {
+            item.state = option == mode ? .on : .off
+        }
+    }
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            let image = NSImage(systemSymbolName: "chart.dots.scatter", accessibilityDescription: "Agent 用量")
+            image?.isTemplate = true
+            button.image = image
+            button.toolTip = "Agent 用量"
+        }
+        let menu = NSMenu()
+        let summary = NSMenuItem(title: "Agent 用量", action: nil, keyEquivalent: "")
+        summary.isEnabled = false
+        menu.addItem(summary)
+        summaryItem = summary
+        menu.addItem(.separator())
+
+        let showItem = NSMenuItem(title: "显示主窗口", action: #selector(menuShowWindow), keyEquivalent: "")
+        showItem.target = self
+        menu.addItem(showItem)
+
+        let refreshItem = NSMenuItem(title: "立即刷新", action: #selector(menuRefresh), keyEquivalent: "r")
+        refreshItem.target = self
+        menu.addItem(refreshItem)
+
+        let themeMenu = NSMenu()
+        for option in AppTheme.allCases {
+            let entry = NSMenuItem(title: option.title, action: #selector(menuSelectTheme(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = option.rawValue
+            entry.state = option == ThemePreferences.shared.mode ? .on : .off
+            themeMenu.addItem(entry)
+            themeItems[option] = entry
+        }
+        let themeRoot = NSMenuItem(title: "外观", action: nil, keyEquivalent: "")
+        themeRoot.submenu = themeMenu
+        menu.addItem(themeRoot)
+
+        menu.addItem(.separator())
+        let quitItem = NSMenuItem(title: "退出 Agent 用量", action: #selector(menuQuit), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func menuShowWindow() { showMainWindow() }
+    @objc private func menuRefresh() { onRefresh?() }
+    @objc private func menuSelectTheme(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let option = AppTheme(rawValue: raw) else { return }
+        ThemePreferences.shared.select(option)
+    }
+    @objc private func menuQuit() {
+        isQuitting = true
+        NSApp.terminate(nil)
+    }
+}
+
+private struct MainWindowBinder: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            if let window = view.window { AppDelegate.shared?.attachMainWindow(window) }
+        }
+        return view
+    }
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            if let window = view.window { AppDelegate.shared?.attachMainWindow(window) }
+        }
+    }
+}
+
+private struct RefreshButtonLabel: View {
+    let busy: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var angle: Double = 0
+    var body: some View {
+        Image(systemName: "arrow.clockwise")
+            .rotationEffect(.degrees(angle))
+            .foregroundStyle(busy ? Color.accentColor : Color.primary)
+            .onChange(of: busy, initial: true) { _, spinning in
+                guard !reduceMotion else { angle = 0; return }
+                if spinning {
+                    angle = 0
+                    withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
+                        angle = 360
+                    }
+                } else {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        angle = 0
+                    }
+                }
+            }
+    }
+}
+
 struct MainWindow: View {
     @State private var quotaLink: URL?
     @State private var showDevices = false
     @State private var usage = UsagePanelState()
     @StateObject private var store=Store()
+    @ObservedObject private var theme = ThemePreferences.shared
     @Environment(\.openSettings) private var openSettings
     private let minute=Timer.publish(every:60,on:.main,in:.common).autoconnect()
     private let poll=Timer.publish(every:4,on:.main,in:.common).autoconnect()
+    private var refreshHelp: String {
+        if store.busy { return "正在刷新…" }
+        var parts = ["立即刷新 (⌘R)"]
+        if let updated = store.data?.updated {
+            parts.append("最近更新 " + Calendar8.formatter("HH:mm:ss").string(from: Date(timeIntervalSince1970: updated)))
+        }
+        if let elapsed = store.lastRefreshDuration {
+            parts.append(String(format: "耗时 %.1fs", elapsed))
+        }
+        return parts.joined(separator: " · ")
+    }
     var body:some View {
         let now=Date(), selected=store.chosen ?? now
         VStack(alignment:.leading,spacing:14) {
@@ -319,12 +538,22 @@ struct MainWindow: View {
                             if let ts=store.data?.reportAt { Text("Anti-Gravity 日报截至 "+Calendar8.formatter("MM-dd HH:mm").string(from:Date(timeIntervalSince1970:ts))+"，后续用量从 App 与 CLI 记录补入。") }
                         }.font(.callout).frame(width:310).padding()
                     }
-                Button {store.refresh(forcePhone:true,forceQuotas:true)} label:{Image(systemName:"arrow.clockwise")}
-                    .accessibilityLabel("立即刷新").keyboardShortcut("r")
+                Menu {
+                    ForEach(AppTheme.allCases) { option in
+                        Button { theme.select(option) } label: {
+                            if theme.mode == option { Label(option.title, systemImage: "checkmark") } else { Text(option.title) }
+                        }
+                    }
+                } label: { Image(systemName: theme.mode.icon) }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel("外观：\(theme.mode.title)").help("外观：\(theme.mode.title)")
+                Button { store.refresh(forcePhone: true, forceQuotas: true, wait: true) } label: { RefreshButtonLabel(busy: store.busy) }
+                    .accessibilityLabel(store.busy ? "正在刷新" : "立即刷新").help(refreshHelp).keyboardShortcut("r")
             }
             if let s=store.data {
-                Dashboard(snapshot:s,now:now,selected:selected,wide:true,pick:{store.chosen=Calendar8.clock.isDate($0,inSameDayAs:now) ? nil : $0},agent:store.agent,focus:{store.agent=$0},quotaStyle:store.quotaStyle,refreshQuotas:{store.refresh(forceQuotas:true)},checkingQuotas:store.checkingQuotas,usage:$usage)
+                Dashboard(snapshot:s,now:now,selected:selected,wide:true,pick:{store.chosen=Calendar8.clock.isDate($0,inSameDayAs:now) ? nil : $0},agent:store.agent,focus:{store.agent=$0},quotaStyle:store.quotaStyle,refreshQuotas:{store.refresh(forceQuotas:true,wait:true)},checkingQuotas:store.checkingQuotas,refreshing:store.busy,usage:$usage)
                     .padding(19).background(Ink.bg,in:RoundedRectangle(cornerRadius:18))
+                    .overlay(RoundedRectangle(cornerRadius:18).strokeBorder(Ink.hairline))
 
                 HStack {
                     Text(Calendar8.key(selected)).foregroundStyle(Ink.mute)
@@ -342,9 +571,16 @@ struct MainWindow: View {
             }
             if store.error { Text("本次采集失败，可点右上角刷新重试。").foregroundStyle(Ink.warm).font(.caption) }
             if let issue = store.deviceError { Text(issue).foregroundStyle(Ink.warm).font(.caption) }
-        }.padding(18).frame(minWidth:690,minHeight:425).preferredColorScheme(.dark)
-            .onAppear {store.start()}
-            .onReceive(minute){_ in store.refresh()}
+        }.padding(18).frame(minWidth:690,minHeight:425).preferredColorScheme(theme.mode.colorScheme)
+            .background(MainWindowBinder())
+            .onAppear {
+                store.start()
+                AppDelegate.shared?.onRefresh = { [weak store] in
+                    store?.refresh(forcePhone: true, forceQuotas: true, wait: true)
+                }
+                AppDelegate.shared?.updateSummary(store.data)
+            }
+            .onReceive(minute){_ in store.autoRefresh()}
             .onReceive(DistributedNotificationCenter.default().publisher(for:QuotaStyle.changed).receive(on:RunLoop.main)){_ in store.read()}
             .onReceive(DistributedNotificationCenter.default().publisher(for: DeviceSync.changed).receive(on: RunLoop.main)) { _ in store.read() }
             .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange).receive(on: RunLoop.main)) { _ in store.cloudAccountChanged() }
@@ -377,21 +613,23 @@ struct MainWindow: View {
                     quotaLink = nil
                     store.read()
                     NSApp.activate(ignoringOtherApps: true)
+                    AppDelegate.shared?.showMainWindow()
                     return
                 }
-                if url.host=="quota-history" {store.read();quotaLink=url;NSApp.activate(ignoringOtherApps:true);return}
-                if url.host=="quota-refresh" {store.refresh(forceQuotas:true);return}
+                if url.host=="quota-history" {store.read();quotaLink=url;AppDelegate.shared?.showMainWindow();return}
+                if url.host=="quota-refresh" {store.refresh(forceQuotas:true,wait:true);return}
                 if url.host=="settings" {NSApp.activate(ignoringOtherApps:true);openSettings();return}
-                if url.host == "devices" { store.read(); showDevices = true; NSApp.activate(ignoringOtherApps: true); return }
+                if url.host == "devices" { store.read(); showDevices = true; AppDelegate.shared?.showMainWindow(); return }
                 if url.host=="leaderboard" {store.showBoard=true}
                 usage.setCumulative(false)
                 store.chosen = url.host=="day" ? Calendar8.iso.date(from:url.lastPathComponent) : nil
                 store.agent = URLComponents(url:url,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="agent"})?.value.flatMap(PlatformID.init(rawValue:))
-                store.read();NSApp.activate(ignoringOtherApps:true)
+                store.read();AppDelegate.shared?.showMainWindow()
             }
     }
 }
 struct HostApp:App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     var body:some Scene {
         Window("Agent 用量",id:"usage") { MainWindow() }.defaultSize(width:785,height:475)
         Settings {SourcesSettingsWindow()}

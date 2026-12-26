@@ -69,6 +69,7 @@ private extension NSScreen {
 private struct DesktopFace: View {
     @State private var usage = UsagePanelState()
     @ObservedObject var model: DesktopModel
+    @ObservedObject private var theme = ThemePreferences.shared
     let changeLayer: () -> Void
     let openDetails: () -> Void
     let refreshQuotas: () -> Void
@@ -92,8 +93,8 @@ private struct DesktopFace: View {
         .padding(18)
         .background(Ink.bg)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.12)))
-        .preferredColorScheme(.dark)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Ink.border))
+        .preferredColorScheme(theme.mode.colorScheme)
         .onReceive(DistributedNotificationCenter.default().publisher(for:QuotaStyle.changed).receive(on:RunLoop.main)){_ in model.update()}
         .onReceive(DistributedNotificationCenter.default().publisher(for: DeviceSync.changed).receive(on: RunLoop.main)) { _ in model.update() }
         .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange).receive(on: RunLoop.main)) { _ in model.cloudAccountChanged() }
@@ -101,6 +102,13 @@ private struct DesktopFace: View {
             Button("立即刷新额度", action: refreshQuotas)
             Button("回到今天") { model.day = nil; model.agent = nil; usage.setCumulative(false) }
             Button("打开用量明细", action: openDetails)
+            Menu("外观") {
+                ForEach(AppTheme.allCases) { option in
+                    Button { theme.select(option) } label: {
+                        if theme.mode == option { Label(option.title, systemImage: "checkmark") } else { Text(option.title) }
+                    }
+                }
+            }
             Button("设置…") { if let u=URL(string:"tokenatlas://settings"){NSWorkspace.shared.open(u)} }
             Button("排行榜") { if let u=URL(string:"tokenatlas://leaderboard"){NSWorkspace.shared.open(u)} }
             Divider()
@@ -136,7 +144,7 @@ private struct DesktopFace: View {
         lastAttempt=now; refreshInFlight=true
         Task {
             _ = await Task.detached(priority:.utility) {
-                let p=Process();p.executableURL=host;p.arguments=[forceQuotas ? "--refresh-quotas" : "--hourly-refresh"]
+                let p=Process();p.executableURL=host;p.arguments=[forceQuotas ? "--refresh-quotas" : "--widget-refresh"]
                 do {try p.run();p.waitUntilExit()}catch {}
             }.value
             refreshInFlight=false;model.update()
@@ -147,10 +155,15 @@ private struct DesktopFace: View {
         }
     }
     private var placementCheck: DispatchWorkItem?
+    private var themeSub: AnyCancellable?
     private let stateFile = Snapshot.base.appendingPathComponent("placement.json")
 
     func applicationDidFinishLaunching(_ note: Notification) {
         model.update()
+        applyTheme(ThemePreferences.shared.mode)
+        themeSub = ThemePreferences.shared.$mode.receive(on: RunLoop.main).sink { [weak self] mode in
+            self?.applyTheme(mode)
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(layout),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(layout),
@@ -222,6 +235,7 @@ private struct DesktopFace: View {
             window.setFrame(frame, display: true)
         }
         applyLayer()
+        applyTheme(ThemePreferences.shared.mode)
         window.orderFrontRegardless()
         placementCheck?.cancel()
         let check = DispatchWorkItem { [weak self] in self?.record() }
@@ -231,6 +245,10 @@ private struct DesktopFace: View {
 
     private func applyLayer() {
         panel?.level = model.floating ? .floating : NSWindow.Level(rawValue:Int(CGWindowLevelForKey(.desktopIconWindow))+1)
+    }
+    private func applyTheme(_ mode: AppTheme) {
+        NSApp.appearance = mode.nsAppearance
+        panel?.appearance = mode.nsAppearance
     }
     private func toggleLayer() {
         model.floating.toggle()

@@ -171,9 +171,14 @@ struct Balance:Codable,Identifiable {
     func helpText(tiers: [Int: AccountTier], tracks:[QuotaTrack] = [])->String {
         if let accounts {
             let fmt=Calendar8.formatter("MM-dd HH:mm")
-            return ([title+" · 合计剩余 "+amount,note]+accounts.map { a in
-                "账号 "+String(a.slot)+" · "+(tiers[a.slot] ?? .standard).name+" · "+a.amount+"  "+a.note+"  记录 "+fmt.string(from:Date(timeIntervalSince1970:a.observed))+(confirmedReset(slot:a.slot,tracks:tracks).map { "  重置 "+fmt.string(from:Date(timeIntervalSince1970:$0)) } ?? "")
-            }).joined(separator:"\n")
+            let header = [title + " · 合计剩余 " + amount, note]
+            let rows: [String] = accounts.map { a in
+                let tierName = (tiers[a.slot] ?? .standard).name
+                let obs = fmt.string(from: Date(timeIntervalSince1970: a.observed))
+                let rst = confirmedReset(slot: a.slot, tracks: tracks).map { "  重置 " + fmt.string(from: Date(timeIntervalSince1970: $0)) } ?? ""
+                return "账号 \(a.slot) · \(tierName) · \(a.amount)  \(a.note)  记录 \(obs)\(rst)"
+            }
+            return (header + rows).joined(separator: "\n")
         }
         return [title+" · "+amount,note,"记录于 "+Calendar8.formatter("MM-dd HH:mm").string(from:Date(timeIntervalSince1970:observed)),
          (provider == "codex" ? confirmedReset(slot:0,tracks:tracks) : reset).map{"重置 "+Calendar8.formatter("MM-dd HH:mm").string(from:Date(timeIntervalSince1970:$0))} ?? ""].filter{!$0.isEmpty}.joined(separator:"\n")
@@ -292,15 +297,15 @@ struct QuotaDetails:View {
                     Circle().fill(account.color).frame(width:7,height:7)
                     Text("账号 "+String(account.slot))
                     let tier = tiers.values[account.slot] ?? .standard
-                    Text(tier.name).font(.system(size:9)).foregroundStyle(tier.goldCount > 0 ? Color.yellow : Ink.mute)
+                    Text(tier.name).font(.system(size:9)).foregroundStyle(tier.goldCount > 0 ? Ink.warm : Ink.mute)
                     Spacer();Text(account.amount).monospacedDigit()
                 }
                 Text(account.note).lineLimit(2).font(.system(size:9)).foregroundStyle(Ink.mute)
                 Text("采样 "+Calendar8.formatter("MM-dd HH:mm").string(from:Date(timeIntervalSince1970:account.observed))+(item.confirmedReset(slot:account.slot,tracks:tracks).map { "  ·  重置 "+Calendar8.formatter("MM-dd HH:mm").string(from:Date(timeIntervalSince1970:$0)) } ?? ""))
                     .font(.system(size:9)).foregroundStyle(Ink.mute)
             }
-        }.font(.system(size:11)).padding(10).frame(width:250).background(RoundedRectangle(cornerRadius:9).fill(Ink.bg))
-            .overlay(RoundedRectangle(cornerRadius:9).strokeBorder(.white.opacity(0.22))).shadow(radius:5)
+        }.font(.system(size:11)).padding(10).frame(width:250).background(RoundedRectangle(cornerRadius:9).fill(Ink.surface))
+            .overlay(RoundedRectangle(cornerRadius:9).strokeBorder(Ink.border)).shadow(radius:5)
     }
 }
 #endif

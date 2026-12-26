@@ -1,5 +1,54 @@
 import SwiftUI
 import Darwin
+#if canImport(AppKit)
+import AppKit
+#endif
+
+enum AppTheme: String, Codable, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .system: return "跟随系统"
+        case .light: return "浅色"
+        case .dark: return "深色"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .system: return "circle.lefthalf.filled"
+        case .light: return "sun.max"
+        case .dark: return "moon.stars"
+        }
+    }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+    #if canImport(AppKit)
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
+    }
+    #endif
+    static let changed = Notification.Name(TokenAtlasIdentity.base + ".themeChanged")
+    static var file: URL { Snapshot.base.appendingPathComponent("theme-appearance.json") }
+    static func read(at url: URL = file) -> Self {
+        guard let data = try? Data(contentsOf: url),
+              let mode = try? JSONDecoder().decode(Self.self, from: data) else { return .dark }
+        return mode
+    }
+    func write(to url: URL = Self.file) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(self).write(to: url, options: .atomic)
+    }
+}
 
 enum TokenAtlasIdentity {
     static let base = Bundle.main.object(forInfoDictionaryKey: "TokenAtlasBundlePrefix") as? String
@@ -586,17 +635,34 @@ func compact(_ number: Int64) -> String {
     return String(number)
 }
 enum Ink {
-    static let bg = Color(red:0.065,green:0.085,blue:0.115)
-    static let text = Color(red:0.945,green:0.961,blue:0.98)
-    static let mute = Color(red:0.66,green:0.71,blue:0.77)
+    static func adaptive(dark: (Double, Double, Double, Double), light: (Double, Double, Double, Double)) -> Color {
+        #if canImport(AppKit)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let c = isDark ? dark : light
+            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: c.3)
+        })
+        #else
+        return Color(.sRGB, red: dark.0, green: dark.1, blue: dark.2, opacity: dark.3)
+        #endif
+    }
+
+    static let bg = adaptive(dark: (0.065, 0.085, 0.115, 1), light: (0.969, 0.973, 0.980, 1))
+    static let surface = adaptive(dark: (0.085, 0.110, 0.148, 1), light: (1.0, 1.0, 1.0, 1))
+    static let text = adaptive(dark: (0.945, 0.961, 0.98, 1), light: (0.095, 0.125, 0.175, 1))
+    static let mute = adaptive(dark: (0.66, 0.71, 0.77, 1), light: (0.39, 0.44, 0.51, 1))
+    static let hairline = adaptive(dark: (1, 1, 1, 0.09), light: (0.095, 0.125, 0.175, 0.11))
+    static let border = adaptive(dark: (1, 1, 1, 0.20), light: (0.095, 0.125, 0.175, 0.20))
+    static let gridLine = adaptive(dark: (1, 1, 1, 0.12), light: (0.095, 0.125, 0.175, 0.12))
+    static let selectionStroke = adaptive(dark: (1, 1, 1, 1), light: (0.095, 0.125, 0.175, 0.92))
     static let levels = [
-        Color(red:0.155,green:0.192,blue:0.24),
-        Color(red:0.22,green:0.38,blue:0.56),
-        Color(red:0.15,green:0.56,blue:0.63),
-        Color(red:0.36,green:0.78,blue:0.68),
-        Color(red:0.98,green:0.86,blue:0.57)
+        adaptive(dark: (0.155, 0.192, 0.24, 1), light: (0.875, 0.898, 0.925, 1)),
+        adaptive(dark: (0.22, 0.38, 0.56, 1), light: (0.20, 0.42, 0.68, 1)),
+        adaptive(dark: (0.15, 0.56, 0.63, 1), light: (0.10, 0.53, 0.60, 1)),
+        adaptive(dark: (0.36, 0.78, 0.68, 1), light: (0.12, 0.60, 0.49, 1)),
+        adaptive(dark: (0.98, 0.86, 0.57, 1), light: (0.74, 0.49, 0.04, 1))
     ]
-    static let orange = Color(red:1,green:0.6,blue:0.36)
+    static let orange = adaptive(dark: (1, 0.6, 0.36, 1), light: (0.85, 0.38, 0.12, 1))
     static let warm = levels[4]
 }
 
@@ -606,27 +672,27 @@ enum PlatformID:String,Codable,CaseIterable,Identifiable {
     var id: String { rawValue }
     var tint:Color {
         switch self {
-        case .codex: return Color(red:0.43,green:0.70,blue:1)
-        case .anti: return Color(red:0.78,green:0.62,blue:0.99)
+        case .codex: return Ink.adaptive(dark: (0.43, 0.70, 1, 1), light: (0.17, 0.48, 0.86, 1))
+        case .anti: return Ink.adaptive(dark: (0.78, 0.62, 0.99, 1), light: (0.50, 0.31, 0.82, 1))
         case .devin: return Ink.levels[3]
-        case .cursor: return Color(white:0.84)
-        case .deepseek: return Color(red:0.38,green:0.55,blue:1)
+        case .cursor: return Ink.adaptive(dark: (0.84, 0.84, 0.84, 1), light: (0.33, 0.37, 0.43, 1))
+        case .deepseek: return Ink.adaptive(dark: (0.38, 0.55, 1, 1), light: (0.22, 0.40, 0.86, 1))
         case .claude: return Ink.orange
-        case .gemini: return Color(red:0.91,green:0.58,blue:0.78)
-        case .openai: return Color(red:0.38,green:0.8,blue:0.79)
-        case .grok: return Color(red:0.80,green:0.82,blue:0.90)
+        case .gemini: return Ink.adaptive(dark: (0.91, 0.58, 0.78, 1), light: (0.74, 0.28, 0.56, 1))
+        case .openai: return Ink.adaptive(dark: (0.38, 0.8, 0.79, 1), light: (0.08, 0.57, 0.56, 1))
+        case .grok: return Ink.adaptive(dark: (0.80, 0.82, 0.90, 1), light: (0.36, 0.40, 0.52, 1))
         case .kimi: return Ink.warm
-        case .qwen: return Color(red:0.63,green:0.58,blue:0.94)
-        case .workbuddy: return Color(red: 0.45, green: 0.77, blue: 0.93)
-        case .codebuddy: return Color(red: 0.57, green: 0.64, blue: 0.97)
-        case .hunyuan: return Color(red: 0.29, green: 0.70, blue: 0.96)
-        case .tokenhub: return Color(red: 0.24, green: 0.68, blue: 0.87)
-        case .doubao: return Color(red: 0.39, green: 0.81, blue: 0.65)
-        case .opencode: return Color(red: 0.90, green: 0.76, blue: 0.64)
-        case .cline: return Color(red: 0.50, green: 0.82, blue: 0.93)
-        case .roocode: return Color(red: 0.93, green: 0.67, blue: 0.49)
-        case .kilocode: return Color(red: 0.99, green: 0.84, blue: 0.43)
-        case .copilot: return Color(red: 0.75, green: 0.87, blue: 0.99)
+        case .qwen: return Ink.adaptive(dark: (0.63, 0.58, 0.94, 1), light: (0.42, 0.36, 0.78, 1))
+        case .workbuddy: return Ink.adaptive(dark: (0.45, 0.77, 0.93, 1), light: (0.14, 0.54, 0.76, 1))
+        case .codebuddy: return Ink.adaptive(dark: (0.57, 0.64, 0.97, 1), light: (0.32, 0.41, 0.82, 1))
+        case .hunyuan: return Ink.adaptive(dark: (0.29, 0.70, 0.96, 1), light: (0.10, 0.50, 0.80, 1))
+        case .tokenhub: return Ink.adaptive(dark: (0.24, 0.68, 0.87, 1), light: (0.08, 0.49, 0.69, 1))
+        case .doubao: return Ink.adaptive(dark: (0.39, 0.81, 0.65, 1), light: (0.12, 0.58, 0.42, 1))
+        case .opencode: return Ink.adaptive(dark: (0.90, 0.76, 0.64, 1), light: (0.66, 0.45, 0.28, 1))
+        case .cline: return Ink.adaptive(dark: (0.50, 0.82, 0.93, 1), light: (0.14, 0.56, 0.72, 1))
+        case .roocode: return Ink.adaptive(dark: (0.93, 0.67, 0.49, 1), light: (0.76, 0.41, 0.18, 1))
+        case .kilocode: return Ink.adaptive(dark: (0.99, 0.84, 0.43, 1), light: (0.76, 0.54, 0.06, 1))
+        case .copilot: return Ink.adaptive(dark: (0.75, 0.87, 0.99, 1), light: (0.24, 0.50, 0.78, 1))
         }
     }
     var name: String {

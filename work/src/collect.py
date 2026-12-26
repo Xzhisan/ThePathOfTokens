@@ -49,13 +49,20 @@ def atomic(path, data):
 def fail(e):
     raise e
 
+ANTI_SKIP_DIRS = frozenset({
+    'steps', 'scratch', 'tasks', 'messages', 'chunks', 'transcript', 'transcript_full',
+    'media', '.user_uploaded', '.tempmediaStorage', 'browser_recordings',
+})
+
 def inventory(extra_roots=(), *, roots=None):
     files, issues, available = {}, [], set()
     for source, root in dict.fromkeys([*(ROOTS if roots is None else roots), *extra_roots]):
         try:
             if not root.is_dir():
                 continue
-            for parent, _, names in os.walk(root, onerror=fail):
+            for parent, dirs, names in os.walk(root, onerror=fail):
+                if source != 'codex':
+                    dirs[:] = [d for d in dirs if d not in ANTI_SKIP_DIRS]
                 for name in names:
                     if source == 'codex':
                         if not name.startswith('rollout-') or not name.endswith(('.jsonl', '.jsonl.zst')):
