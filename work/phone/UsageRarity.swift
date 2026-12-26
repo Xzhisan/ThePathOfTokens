@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// The same number of tokens has the same rarity on every date and device.
 enum UsageRarity: Int, CaseIterable, Identifiable, Sendable {
@@ -47,7 +50,24 @@ enum UsageRarity: Int, CaseIterable, Identifiable, Sendable {
 
     var color: Color {
         let v = rgb
+        #if os(macOS)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            if isDark {
+                return NSColor(srgbRed: v.red, green: v.green, blue: v.blue, alpha: self.opacity)
+            }
+            switch self {
+            case .none: return NSColor(srgbRed: 0.89, green: 0.91, blue: 0.94, alpha: 0.85)
+            case .below: return NSColor(srgbRed: 0.78, green: 0.82, blue: 0.88, alpha: 0.90)
+            case .poor: return NSColor(srgbRed: 0.60, green: 0.66, blue: 0.75, alpha: 0.92)
+            case .common: return NSColor(srgbRed: 0.38, green: 0.46, blue: 0.57, alpha: 0.90)
+            default:
+                return NSColor(srgbRed: v.red * 0.84, green: v.green * 0.84, blue: v.blue * 0.84, alpha: 0.88)
+            }
+        })
+        #else
         return Color(.sRGB, red: v.red, green: v.green, blue: v.blue, opacity: opacity)
+        #endif
     }
 
     var dateInk: Color {
@@ -133,7 +153,17 @@ enum GoldDay {
                      blue: Double(rgb & 255) / 255, opacity: 1)
     }
     static let amber = Color(red: 1, green: 0.73, blue: 0.19)
-    static let light = Color(red: 1, green: 0.94, blue: 0.66)
+    static let light: Color = {
+        #if os(macOS)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(srgbRed: 1, green: 0.94, blue: 0.66, alpha: 1)
+                          : NSColor(srgbRed: 0.68, green: 0.45, blue: 0.02, alpha: 1)
+        })
+        #else
+        return Color(red: 1, green: 0.94, blue: 0.66)
+        #endif
+    }()
 }
 
 /// Only the brightest tiles run a timeline. Neither the calendar canvas nor

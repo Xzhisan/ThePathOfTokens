@@ -9,6 +9,7 @@ struct Entry: TimelineEntry {
     let selectedPlatform:String?
     var usage = UsagePanelState(defaults: .standard)
     var quotaStyle=QuotaStyle.read()
+    var theme: AppTheme = .dark
     var heatRange: HeatmapRange = .year
     var heatFocus: Date? = nil
 }
@@ -86,6 +87,7 @@ struct Feed: TimelineProvider {
         return Entry(date: Date(), snapshot: Snapshot.read(), quotaPage: defaults.integer(forKey: "quotaPage"),
                      selectedDay: defaults.string(forKey: "selectedDay"), selectedPlatform: defaults.string(forKey: "selectedPlatform"),
                      usage: UsagePanelState(defaults: defaults), quotaStyle: QuotaStyle.read(),
+                     theme: AppTheme.read(),
                      heatRange: range, heatFocus: range.day(fromPageOption: defaults.string(forKey: "heatmapPage")))
     }
 
@@ -131,6 +133,7 @@ struct Face: View {
                           heatRange:entry.heatRange,widgetHeatFocus:entry.heatFocus,usage:.constant(entry.usage))
             } else { Waiting() }
         }.containerBackground(Ink.bg,for:.widget)
+         .preferredColorScheme(entry.theme.colorScheme)
          .widgetURL(entry.usage.interactiveURL(day: selected, agent: platform))
     }
 }

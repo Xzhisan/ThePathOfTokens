@@ -1,7 +1,36 @@
 import SwiftUI
-
+#if os(macOS)
+import AppKit
+private let awardBase = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(srgbRed: 0.046, green: 0.058, blue: 0.084, alpha: 1)
+        : NSColor(srgbRed: 0.969, green: 0.973, blue: 0.980, alpha: 1)
+})
+private let awardInk = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(srgbRed: 0.96, green: 0.97, blue: 0.99, alpha: 1)
+        : NSColor(srgbRed: 0.10, green: 0.13, blue: 0.18, alpha: 1)
+})
+private let awardMuted = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(srgbRed: 0.64, green: 0.69, blue: 0.76, alpha: 1)
+        : NSColor(srgbRed: 0.40, green: 0.45, blue: 0.52, alpha: 1)
+})
+private let awardEmptyFill = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(white: 1, alpha: 0.055) : NSColor(white: 0, alpha: 0.05)
+})
+private let awardEmptyRing = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(white: 1, alpha: 0.105) : NSColor(white: 0, alpha: 0.12)
+})
+#else
 private let awardBase = Color(red: 0.046, green: 0.058, blue: 0.084)
+private let awardInk = Color.white
 private let awardMuted = Color(red: 0.64, green: 0.69, blue: 0.76)
+private let awardEmptyFill = Color.white.opacity(0.055)
+private let awardEmptyRing = Color.white.opacity(0.105)
+#endif
 private extension MedalGroup {
     var color: Color {
         switch self {
@@ -60,15 +89,15 @@ struct MedalArt: View {
                 Circle().stroke(tint.opacity(0.46), style: StrokeStyle(lineWidth: size * 0.047,
                     dash: [size * 0.012, size * 0.052])).padding(size * 0.182)
             } else {
-                outline.fill(Color.white.opacity(0.055)).padding(size * 0.06)
-                Circle().stroke(Color.white.opacity(0.105), lineWidth: size * 0.043)
+                outline.fill(awardEmptyFill).padding(size * 0.06)
+                Circle().stroke(awardEmptyRing, lineWidth: size * 0.043)
                 Circle().trim(from: 0, to: item.fraction)
                     .stroke(tint.opacity(0.76), style: StrokeStyle(lineWidth: size * 0.043, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
             Image(systemName: item.medal.symbol)
                 .resizable().scaledToFit().symbolRenderingMode(.monochrome)
-                .foregroundStyle(earned ? Color.white : awardMuted.opacity(0.6))
+                .foregroundStyle(earned ? awardInk : awardMuted.opacity(0.6))
                 .frame(width: size * 0.41, height: size * 0.37)
                 .shadow(color: earned ? tint.opacity(0.6) : .clear, radius: size * 0.06)
             if !earned {
@@ -113,7 +142,7 @@ struct AwardHeading: View {
                 Text("\(book.earned.count)").font(.system(size: 30, weight: .bold, design: .rounded))
                 Text("/ \(book.medals.count)").foregroundStyle(awardMuted)
             }.monospacedDigit().accessibilityElement(children: .combine)
-        }.foregroundStyle(.white)
+        }.foregroundStyle(awardInk)
     }
 }
 
@@ -162,7 +191,7 @@ struct AwardTile: View {
         VStack(spacing: 4) {
             MedalArt(item: item, size: size).padding(.bottom, 3)
             Text(item.medal.name).font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(item.unlocked ? Color.white : awardMuted)
+                .foregroundStyle(item.unlocked ? awardInk : awardMuted)
             Text(item.date ?? item.progress)
                 .font(.system(size: 10, weight: .medium, design: .rounded)).monospacedDigit()
                 .foregroundStyle(item.unlocked ? awardMuted : item.medal.group.color)
@@ -194,7 +223,7 @@ struct AwardGallery: View {
                         Button("下一枚") { selection = next.id }
                             .font(.caption).buttonStyle(.bordered).fixedSize()
                     }
-                }.foregroundStyle(.white).padding(12)
+                }.foregroundStyle(awardInk).padding(12)
                     .background(item.medal.group.color.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
             }
         }
@@ -220,7 +249,10 @@ struct AwardGallery: View {
                         .font(.caption).foregroundStyle(awardMuted)
                 }.padding(.vertical, 4)
             }
-        }.padding(18).background(awardBase).preferredColorScheme(.dark)
+        }.padding(18).background(awardBase)
+        #if os(iOS)
+        .preferredColorScheme(.dark)
+        #endif
     }
 }
 

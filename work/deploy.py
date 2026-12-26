@@ -151,7 +151,7 @@ def build_app(build_dir, prefix, cloud):
             "com.apple.security.app-sandbox": True,
             "com.apple.security.temporary-exception.files.home-relative-path.read-only": [
                 state + "/summary.json", state + "/quota-appearance.json", state + "/quota-order.json",
-                state + "/heatmap-range.json"],
+                state + "/heatmap-range.json", state + "/theme-appearance.json"],
         })
         sign(contents / "MacOS/token-scan")
         sign(helper)

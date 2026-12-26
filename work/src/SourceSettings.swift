@@ -537,10 +537,11 @@ private struct CodexAccountSettings:View {
 
 struct SourcesSettingsWindow: View {
     @StateObject private var store = Store()
+    @ObservedObject private var theme = ThemePreferences.shared
     private let poll = Timer.publish(every: 4, on: .main, in: .common).autoconnect()
     var body: some View {
         SourceSettings(snap: store.localData ?? store.data, refresh: { store.refresh() })
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(theme.mode.colorScheme)
             .onAppear { store.read() }
             .onReceive(poll) { _ in store.read() }
     }

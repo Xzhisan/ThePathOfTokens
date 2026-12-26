@@ -34,6 +34,28 @@ private final class HeatHover: ObservableObject { @Published var index: Int? }
         }
     }
 }
+
+@MainActor final class ThemePreferences: ObservableObject {
+    static let shared = ThemePreferences()
+    @Published private(set) var mode = AppTheme.read()
+    private var subscription: AnyCancellable?
+
+    private init() {
+        subscription = DistributedNotificationCenter.default().publisher(for: AppTheme.changed)
+            .receive(on: RunLoop.main).sink { [weak self] _ in
+                let saved = AppTheme.read()
+                if self?.mode != saved { self?.mode = saved }
+            }
+    }
+
+    func select(_ new: AppTheme) {
+        guard new != mode else { return }
+        mode = new
+        try? new.write()
+        DistributedNotificationCenter.default().postNotificationName(AppTheme.changed, object: nil, userInfo: nil, deliverImmediately: true)
+        WidgetCenter.shared.reloadTimelines(ofKind: TokenAtlasIdentity.widgetKind)
+    }
+}
 #endif
 
 private struct HeatGrid {
@@ -73,6 +95,7 @@ private struct Heatmap: View {
     let dailyChart: UsageChart
     var widgetFocus: Date? = nil
     var pick: ((Date) -> Void)?
+    @Environment(\.colorScheme) private var colorScheme
     #if !USAGE_WIDGET
     @ObservedObject private var preferences = HeatmapPreferences.shared
     @StateObject private var hover = HeatHover()
@@ -193,6 +216,7 @@ private struct Heatmap: View {
             GeometryReader { geo in
                 let grid = HeatGrid(width: geo.size.width, height: geo.size.height, weeks: viewport.weeksPerPage)
                 let plot = Canvas { g, _ in
+                    let _ = colorScheme
                     for i in viewport.days {
                         let local = i - viewport.dayOffset
                         let week = i / 7, weekday = i % 7, rect = grid.tile(local)
@@ -212,7 +236,7 @@ private struct Heatmap: View {
                             let inner = rect.insetBy(dx: 1, dy: 1)
                             if selectedDay { g.stroke(shape, with: .color(Ink.bg), lineWidth: 1.8) }
                             g.stroke(Path(roundedRect: inner, cornerRadius: max(1, radius - 0.6)),
-                                     with: .color(.white.opacity(selectedDay ? 1 : 0.75)), lineWidth: selectedDay ? 1.8 : 1)
+                                     with: .color(Ink.selectionStroke.opacity(selectedDay ? 1 : 0.72)), lineWidth: selectedDay ? 1.8 : 1)
                         }
                     }
                 }.overlay(alignment: .topLeading) {
@@ -271,16 +295,18 @@ private struct Heatmap: View {
 private struct Bars: View {
     let chart: UsageChart, now: Date, selected: Date
     var pick: ((Date) -> Void)?
+    @Environment(\.colorScheme) private var colorScheme
     var body: some View {
         let bars = chart.bars, peak = max(1, chart.peak)
         let selectedDay = Calendar8.clock.startOfDay(for: selected)
         GeometryReader { geo in
             let dx=geo.size.width/14, h=max(8,geo.size.height-15)
             let plot = Canvas { g,_ in
+                let _ = colorScheme
                 for j in 0...2 {
                     let y=1+(h-2)*CGFloat(j)/2
                     var p=Path(); p.move(to: CGPoint(x:0,y:y)); p.addLine(to:CGPoint(x:geo.size.width,y:y))
-                    g.stroke(p,with:.color(Color.white.opacity(0.12)),style:StrokeStyle(lineWidth:0.65,dash:j==2 ? [] : [2,3]))
+                    g.stroke(p,with:.color(Ink.gridLine),style:StrokeStyle(lineWidth:0.65,dash:j==2 ? [] : [2,3]))
                 }
                 for (i, barDay) in bars.enumerated() {
                     let v=barDay.total, x=dx*(CGFloat(i)+0.5), w=min(24,dx*0.6)
@@ -347,6 +373,7 @@ struct Dashboard: View {
     var quotaStyle:QuotaStyle = .sectors
     var refreshQuotas: (() -> Void)? = nil
     var checkingQuotas = false
+    var refreshing = false
     var footerAccessory: (() -> AnyView)? = nil
     #if USAGE_WIDGET
     var heatRange: HeatmapRange = .year
@@ -503,7 +530,7 @@ struct Dashboard: View {
                 if wide { sources.frame(maxWidth:.infinity,alignment:.trailing) }
             }
             if !wide { sources.frame(maxWidth:.infinity,alignment:.trailing) }
-            Divider().overlay(.white.opacity(0.07))
+            Divider().overlay(Ink.hairline)
             HStack(spacing:wide ? 12 : 6) {
                 let recentExpired = (snapshot.expiredBalances ?? []).filter { item in
                     guard let end=item.reset else {return false}
@@ -512,7 +539,7 @@ struct Dashboard: View {
                 let meters=((snapshot.balances ?? []) + recentExpired).compactMap { item in
                     item.current(at:now) ?? (item.unit == "%" && now.timeIntervalSince1970 - (item.reset ?? item.observed) < 86400 ? item : nil)
                 }
-                if !meters.isEmpty {BalanceRail(items:snapshot.balancesByUsage(meters),asOf:now,refreshQuotas:refreshQuotas,checkingQuotas:checkingQuotas,page:quotaPage,style:quotaStyle,tracks:snapshot.quotaTracks ?? [:]);Divider().overlay(.white.opacity(0.08))}
+                if !meters.isEmpty {BalanceRail(items:snapshot.balancesByUsage(meters),asOf:now,refreshQuotas:refreshQuotas,checkingQuotas:checkingQuotas,page:quotaPage,style:quotaStyle,tracks:snapshot.quotaTracks ?? [:]);Divider().overlay(Ink.hairline)}
                 GeometryReader { geo in
                     let chart = display.chart(ending: now, weeks: heatRange.rawValue)
                     let columns = geo.size.width >= 400
@@ -531,16 +558,16 @@ struct Dashboard: View {
                                 width: geo.size.width, dailyChart: snapshot.chart(ending: now, weeks: heatRange.rawValue),
                                 widgetFocus: widgetHeatFocus, pick: dayPick)
                             .frame(height: heatHeight)
-                        Divider().overlay(.white.opacity(0.08))
+                        Divider().overlay(Ink.hairline)
                         if columns {
                             HStack(alignment: .top, spacing: 9) {
                                 recentBars(chart)
-                                Divider().overlay(.white.opacity(0.08))
+                                Divider().overlay(Ink.hairline)
                                 panel.frame(width: panelWidth)
                             }.frame(maxHeight: .infinity)
                         } else {
                             recentBars(chart).frame(height: 36)
-                            Divider().overlay(.white.opacity(0.08))
+                            Divider().overlay(Ink.hairline)
                             panel
                         }
                         let notice = coverageNotice
@@ -564,7 +591,7 @@ struct Dashboard: View {
                                     .help(quotaIssues.joined(separator: "\n"))
                             }
                             let last=Date(timeIntervalSince1970:snapshot.updated)
-                            let stamp = "用量 " + (Calendar8.clock.isDate(now,inSameDayAs:last) ? "" : Calendar8.md.string(from:last)+" ") + Calendar8.hm.string(from:last)
+                            let stamp = refreshing ? "正在刷新…" : "用量 " + (Calendar8.clock.isDate(now,inSameDayAs:last) ? "" : Calendar8.md.string(from:last)+" ") + Calendar8.hm.string(from:last)
                             #if USAGE_WIDGET
                             Link("交互看板", destination: usage.interactiveURL(day: selected, agent: agent))
                                 .foregroundStyle(Ink.warm).fixedSize()
